@@ -203,10 +203,60 @@ FTF 86.905%, SLA 98.303%, revenue $21,149,184.67.
 > work the fix surfaces has somewhere to be reported, matching `vw_TechnicianUtilization`. The
 > model is **31 measures**, not 28.
 >
-> **`powerbi/Ridgeline_KPI_Dashboard.pbix` has not been rebuilt and is still stale.** Rebuilding it
-> requires Power BI Desktop open on a blank report and a re-run of the script; nothing in this
-> repository can do it unattended, which is exactly why the defect survived a fix that touched every
-> other artefact. Until that is done, treat the `.pbix` utilization figures as pre-§5b. Three defects sat in the report layer rather than the data:
+> **Fixed 2026-09-27: `powerbi/Ridgeline_KPI_Dashboard.pbix` now evaluates to 65.891% overall and
+> 47.243% for South Metro.** It was patched rather than rebuilt. A rebuild from a blank report
+> produces only the data model, so saving it over this file would have discarded the three report
+> pages reviewed below.
+>
+> 1. The script was run against a blank report to produce a reference model: 7 tables, 37,404 fact
+>    rows, 31 measures.
+> 2. The shipped file's model was diffed against the reference. Tables, columns, Power Query
+>    sources, relationships and the hierarchy were identical. Only the four measures above differed.
+> 3. Those four definitions were copied across. `[Worked Minutes]` was edited in place, so the
+>    visuals bound to it survive.
+> 4. The saved file was reopened from disk and re-verified:
+>    - 31 measures;
+>    - 2,327 of 2,327 values equal to the reference, at total, region, technician, month and
+>      weekday/weekend grain;
+>    - every region's utilization and overtime equal to `vw_TechnicianUtilization`;
+>    - `[Worked Minutes] + [Overtime Minutes]` equal to the old `[Worked Minutes]` (5,301,014),
+>      proving the weekend work was moved, not lost;
+>    - all three pages rendering with no visual errors.
+>
+> **Fixed 2026-09-27: filters inside measures now intersect with the report's selection.** A filter
+> such as `Dim_Date[IsWeekend] = 0` inside `CALCULATE` *replaces* any filter the report already has
+> on that column instead of intersecting with it. Under a weekends-only slicer, `[Worked Minutes]`
+> therefore returned the weekday total (4,957,633), and `[Total Worked Minutes]` returned 5,301,014
+> instead of 343,381. `JobStatus` behaved the same way: filtered to *Cancelled*,
+> `[Completion Rate %]` read 1,822.6%. All nine measures that filter `JobStatus` or `IsWeekend` now
+> wrap the filter in `KEEPFILTERS`.
+>
+> An independent review of that change found two consequences, and both are fixed:
+> - **A false alarm under a status filter.** Utilization is defined on completed work, so filtered
+>   to *Cancelled* it became BLANK. DAX compares BLANK as 0, so every technician read
+>   "Underutilized", turned red and gained a `[Risk Score]` point. `Utilization Status`,
+>   `Utilization Color` and `Risk Score` now return BLANK when a filter placed on `JobStatus`
+>   excludes *Completed*. The test is `ISFILTERED` plus `FILTERS`, so it never hides real idleness:
+>   all 706 technician-days with capacity and no completed work still read "Underutilized".
+> - **Thresholds that could move.** A plain `MetricName` filter only overrode filters on that one
+>   column. The five thresholds now clear every filter on `Ref_KPITargets` with `REMOVEFILTERS` and
+>   then pick their own row, so no selection can blank one.
+>
+> Verified on the saved file, reopened from disk:
+> - All 5,890 measure values at the total, region, technician, month and month × region levels are
+>   unchanged. The report filters on none of `JobStatus`, `IsWeekend` or `Ref_KPITargets`.
+> - Each measure that filters `JobStatus` or `IsWeekend` now sums, across that breakdown, to its
+>   total. Before, each row repeated the total. Capacity is not split by job status, so
+>   `[Available Minutes]` rightly repeats.
+> - Per-status jobs, cost and revenue equal SQL Server's.
+> - Filtered to *Cancelled*, 0 of 35 technicians are flagged; before the guard, every one was.
+> - All three pages render with no visual errors.
+>
+> **A second drift was found and fixed with it.** `powerbi/DAX_Measures.md` still showed the
+> defective `[Worked Minutes]` and was missing five of the 31 measures. It now matches the script,
+> measure for measure, and so does the `.pbix`.
+
+Three defects sat in the report layer rather than the data:
 
 | # | Defect | Evidence | Fix |
 |---|---|---|---|

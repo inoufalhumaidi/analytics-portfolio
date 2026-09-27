@@ -28,7 +28,7 @@ Every project follows the same standard:
 
 - **Star schema** in SQL Server with a synthetic-data generator (~37,000 dispatched jobs over two years), data-quality views, KPI views, stored procedures and a 12-assertion UAT suite that runs in a rolled-back transaction and exits non-zero on failure.
 - **Excel operational control** built directly from the database by script, with its KPIs implemented independently of SQL and cross-checked against it.
-- **Power BI report** whose data model is scripted (7 tables, 28 DAX measures) and reconciled figure-by-figure against SQL.
+- **Power BI report** whose data model is scripted (7 tables, 31 DAX measures) and reconciled figure-by-figure against SQL.
 - **Case study** (PDF) with findings and management recommendations.
 
 The validation report records the real bugs that cross-checking caught along the way, including a KPI view that silently pooled months and a regional utilization figure that would have been understated about fivefold. See [`docs/data_validation_report.md`](project-1-ridgeline-field-services/docs/data_validation_report.md).
@@ -93,4 +93,6 @@ Start with the project [README](project-4-talon-robotics/README.md) for the repr
 
 A second review of the SQL confirmed defects that the original 28 tests had passed over, including a population filtered on a today-attribute that froze an eighteen-month trend's denominator at 28, component windows that charged **1,144 sorties to two components at once**, and a feature view with no window predicate that fed **362 orphan readings** to the model. See [`docs/data_validation_report.md`](project-5-meridian-uav/docs/data_validation_report.md).
 
-Start with the project [README](project-5-meridian-uav/README.md) for the reproduction steps.
+**Try it live: [meridian-uav-maintenance.streamlit.app](https://meridian-uav-maintenance.streamlit.app/)**, the Streamlit app, running in the
+browser with nothing to install. Or start with the project [README](project-5-meridian-uav/README.md)
+for the reproduction steps.
