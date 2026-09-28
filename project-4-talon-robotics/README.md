@@ -52,14 +52,14 @@ project-4-talon-robotics/
 │   ├── 05_kpi_views.sql              readiness scorecard, RAID exposure, verification queue
 │   ├── 06_stored_procedures.sql      the reusable interface — 6 procedures, all @AsOf-aware (plus the data-quality gate from 04)
 │   └── 07_uat_test_cases.sql         23 acceptance tests; raises and stops on failure
-├── erp_extracts/                     12 CSVs (2,199 rows) + the script that writes them
+├── erp_extracts/                     12 CSVs (2,199 rows) + the scripts that write and check them
 ├── excel/
 │   ├── Build_Workbook.ps1            builds the control from the extracts
 │   ├── Validate_Workbook.ps1         reopens it, recalculates, reads the values back
 │   └── Talon_Readiness_Control.xlsx  the operational control
 ├── powerbi/
 │   ├── Build_PowerBI_Model.ps1       scripts the model into a live Desktop session (AMO/TOM)
-│   ├── Validate_PowerBI_Model.ps1    queries the model in DAX and reconciles 28 figures
+│   ├── Validate_PowerBI_Model.ps1    queries the model in DAX and reconciles 29 figures
 │   └── DAX_Measures.md               the semantic model and every measure,
 │                                     with the reasoning
 ├── docs/
@@ -168,11 +168,12 @@ LibreOffice.
 
 `powerbi/Build_PowerBI_Model.ps1` scripts 12 tables, 9 relationships and **53 DAX measures** into a
 running Desktop session through the local Analysis Services engine. `Validate_PowerBI_Model.ps1`
-then queries the model **in DAX** and reconciles **28 of 28** figures against SQL.
+then queries the model **in DAX** and reconciles **29 of 29** figures against SQL.
 
-Three of those checks go past the totals on purpose: the five verification states must partition the
-population, the two stale buckets must be mutually exclusive, and readiness is reconciled for **all
-eight subsystems individually**. A headline can agree while every cut beneath it is wrong — Project
+Four of those checks go past the totals on purpose: the five verification states must partition the
+population, the two stale buckets must be mutually exclusive, each subsystem's stale items must split
+between the two buckets exactly as SQL splits them, and readiness is reconciled for **all eight
+subsystems individually**. A headline can agree while every cut beneath it is wrong — Project
 3 shipped a measure that was right for the one vendor anyone checked and wrong for the other 35.
 
 ---
@@ -228,13 +229,14 @@ sqlcmd -S <server> -E -d TalonDelivery -i sql/05_kpi_views.sql
 sqlcmd -S <server> -E -d TalonDelivery -i sql/06_stored_procedures.sql
 sqlcmd -S <server> -E -d TalonDelivery -i sql/07_uat_test_cases.sql     # expect 23/23
 
+powershell erp_extracts/Validate_Extracts.ps1                           # expect 12/12: the committed CSVs are what SQL produces
 powershell erp_extracts/Export_Extracts.ps1
 powershell excel/Build_Workbook.ps1
 powershell excel/Validate_Workbook.ps1                                  # expect 16/16
 
 # Power BI: open Desktop on a blank report first, then
 powershell powerbi/Build_PowerBI_Model.ps1                              # click the credential prompt
-powershell powerbi/Validate_PowerBI_Model.ps1                           # expect 28/28
+powershell powerbi/Validate_PowerBI_Model.ps1                           # expect 29/29
 ```
 
 **The gate is a separate step.** `04_data_quality_checks.sql` *creates* `usp_RunDataQualityChecks`; it does not run it. Executing the procedure is what applies the tolerance — it passes here at **1.779% against 2.000%**.
