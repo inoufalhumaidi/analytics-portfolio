@@ -20,8 +20,8 @@ Every project follows the same standard:
 |---|---|---|---|---|
 | 1 | [Ridgeline Field Services: Operational Efficiency](project-1-ridgeline-field-services/) | Where is technician capacity being wasted, and which dispatch decisions should change this week? | SQL Server · Power BI · DAX · Excel | ✅ Complete |
 | 2 | [Vantage Wholesale Supply: Receivables Performance](project-2-vantage-receivables/) | Of the days DSO has risen, how many did we grant through longer terms, how many are customers taking, and how many are our own unapplied cash — and who should collections call first? | Excel · Power Query · SQL · Streamlit | ✅ Complete |
-| 3 | [Lumen Optics Manufacturing: Photonics Spend Scorecard](project-3-lumen-optics-spend/) | Our prices are flat and every variance report is green — so why is material cost per accepted unit rising, and where should sourcing renegotiate first? | SQL Server · Power BI · DAX · Excel | ✅ Complete |
-| 4 | [Talon Robotics: Payload Deployment Delivery](project-4-talon-robotics/) | Is the new payload ready to ship, and what is still open? | SQL Server · Power BI · DAX · Excel | ✅ Complete |
+| 3 | [Lumen Optics Manufacturing: Photonics Spend Scorecard](project-3-lumen-optics-spend/) | Our prices are flat and every variance report is green — so why is material cost per accepted unit rising, and where should sourcing renegotiate first? | SQL Server · Power BI · DAX · Excel · Streamlit | ✅ Complete |
+| 4 | [Talon Robotics: Payload Deployment Delivery](project-4-talon-robotics/) | Is the new payload ready to ship, and what is still open? | SQL Server · Power BI · DAX · Excel · Streamlit | ✅ Complete |
 | 5 | [Meridian UAV Services: Predictive Maintenance](project-5-meridian-uav/) | If we are 99.73% compliant, why do we keep having failures? | Python · SQL Server · Streamlit · Excel | ✅ Complete |
 
 ## Project 1 at a glance
@@ -54,7 +54,7 @@ Streamlit app, with nothing to install. Or start with the project [README](proje
 
 - **A metric that variance reporting is structurally blind to.** Optical components follow learning curves, so a supplier who renews a contract *flat* keeps everything the curve was supposed to hand back — and because the price never rose, purchase price variance records zero forever. Purchase price variance reads **−0.19% (green)** while **$4,047,609 a year**, 8.3% of direct-materials spend, is going uncollected.
 - **The gap is worst exactly where leverage is weakest.** Parts with two or more qualified suppliers capture 38.26% of the expected erosion; sole-source parts capture **8.91%**. Suppliers hold price precisely where you cannot leave — obvious economically, and now quantified at $1.47M.
-- **Unit price and cost per usable part rank suppliers differently, and the ranking moves.** In 2023 the laser diode supplier with the lowest unit price was the *dearest* per accepted unit on every part it shared, because it rejected 9% of what it shipped; its prices then fell faster than its rejects, and by 2025 it was the cheapest per accepted unit on all three. On all history the two effects cancel to 27 cents, so suppliers are compared on cost per accepted unit over a recent window, never on unit price. Across the book, **$1,571,168** of material was paid for and cannot be used.
+- **Unit price and cost per usable part rank suppliers differently, and the ranking moves.** In 2023 the laser diode supplier with the lowest unit price cost more per accepted unit than the best alternative on every part it shared, because it rejected 9% of what it shipped; its prices then fell faster than its rejects, and by 2025 it was the cheapest per accepted unit on all three. On all history the two effects cancel to 27 cents, so suppliers are compared on cost per accepted unit over a recent window, never on unit price. Across the book, **$1,571,168** of material was paid for and cannot be used.
 - **A queue that decides the action by leverage, not by value.** 185 vendor-part pairs ranked, bounded to the **43** a six-person sourcing team can actually run in a quarter — covering 66.1% of the gap — with the sole-source pairs that can be requalified routed to `DUAL_SOURCE` rather than into negotiations nobody can win, and 73 low-value pairs honestly parked as `ACCEPT`.
 - **A scripted Power BI model, reconciled rather than eyeballed.** 10 tables, 10 relationships and
 69 DAX measures are built by script into a live Desktop session, and a second script queries the
@@ -67,7 +67,8 @@ each vendor against itself. On an index where 100 means "best available", that r
 
 Three defects in the validation report are worth reading: a planted pattern that silently never existed because an `UPDATE` matched zero rows; a contract-lapse rule that produced the opposite of a lapse, caught only because a figure refused to move when its driver doubled; and a window function inside a `CROSS APPLY` that saw a single row and reported "100% of vendor-part pairs holding price flat" directly beneath a table showing prices falling. See [`docs/data_validation_report.md`](project-3-lumen-optics-spend/docs/data_validation_report.md).
 
-Start with the project [README](project-3-lumen-optics-spend/README.md) for the reproduction steps.
+**Try it live: [analytics-portfolio-lumen-optics-spend.streamlit.app](https://analytics-portfolio-lumen-optics-spend.streamlit.app/)**, the
+Streamlit app, with nothing to install. Or start with the project [README](project-3-lumen-optics-spend/README.md) for the reproduction steps.
 
 ## Project 4 at a glance
 
@@ -80,7 +81,8 @@ Start with the project [README](project-3-lumen-optics-spend/README.md) for the 
 
 Three defects in the validation report are worth reading: a function that accepted an as-of parameter and ignored it for one metric, drawing a flat line across twenty months; a UAT harness that dropped its own results table on rollback and so reported `Invalid object name` instead of the failures, reachable only when a test failed; and a fixture that silently stopped testing anything after the generator was tuned. See [`docs/data_validation_report.md`](project-4-talon-robotics/docs/data_validation_report.md).
 
-Start with the project [README](project-4-talon-robotics/README.md) for the reproduction steps.
+**Try it live: [analytics-portfolio-talon-readiness.streamlit.app](https://analytics-portfolio-talon-readiness.streamlit.app/)**, the
+Streamlit app, with nothing to install. Or start with the project [README](project-4-talon-robotics/README.md) for the reproduction steps.
 
 
 ## Project 5 at a glance
