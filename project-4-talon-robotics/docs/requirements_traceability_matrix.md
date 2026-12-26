@@ -9,8 +9,8 @@ is a gap, not a pass, and naming it is the point of the document.
 > **Data disclosure.** Talon Robotics is fictional and all data is synthetic. No confidential data
 > is used and no claim is made about any production system.
 
-**Source of truth.** This file. The `Traceability` view of the Power BI report and the summary in
-the case study both derive from it; if they disagree, this is right.
+**Source of truth.** This file. If another document in the project disagrees with it about a
+requirement, this is right.
 
 ---
 
@@ -24,7 +24,7 @@ the case study both derive from it; if they disagree, this is right.
 | **BR-04** | Safety and regulatory requirements need an independent tester | Quality / certification | M | `Ref_VerificationPolicy.RequiresIndependentTester`; `MeetsIndependence` | UAT-08 | Fixture: Safety requirement passed at the right level **by its own owner** is still not current | PASS |
 | **BR-05** | A withdrawn requirement is out of scope, not unverified | Systems engineering | S | `WHERE ReqStatus = 'Baselined'` in `fn_RequirementVerification` | UAT-09 | 0 withdrawn requirements in the model; 0 in the queue | PASS |
 | **BR-06** | Readiness must be answerable at any build, not only today | Programme board | M | `@AsOfBuild` on every function; `usp_ReadinessTrend` | UAT-04, UAT-05 | Build 40 leaks no later run (0/0); work-item completion differs early vs late (84.6 < 93.9) | PASS |
-| **BR-07** | Produce a ranked worklist bounded by the constraining resource | Test manager | M | `fn_VerificationQueue`, `CumulativeRigHours`, `IsThisWeek` | UAT-10, UAT-13 | Queue holds exactly the 226 non-current requirements; nothing in the week exceeds 180 rig hours; doubling the rig widens the week 40 → 88 | PASS |
+| **BR-07** | Produce a ranked worklist bounded by the constraining resource | Test manager | M | `fn_VerificationQueue`, `CumulativeRigHours`, `IsThisWeek` | UAT-10, UAT-13 | Queue holds exactly the 226 non-current requirements; nothing in the week exceeds 180 rig hours; doubling the rig widens the week 69 → 161 | PASS |
 | **BR-08** | Name the action, not just the gap | Test manager | M | `ActionCode` + `RecommendedAction` (5 codes) | UAT-11, UAT-12 | Every item has a recognised code and an instruction; 0 action codes disagree with the requirement's state | PASS |
 | **BR-09** | Quantify the remaining work in the constraining resource | Programme board | M | `RigHoursOutstanding`, `RigWeeksOutstanding` | Workbook checks 12-13 | 425.0 rig hours = 2.4 rig-weeks, plus 272.0 airframe hours never divided by rig capacity; Excel and SQL agree | PASS |
 | **BR-10** | Score RAID from an agreed matrix, not a multiplication | Programme board | S | `Ref_RAIDMatrix`; `fn_RAIDExposure` joins it | UAT-19 | 0 mismatches against the matrix, and 1×5 ≠ 5×1 confirms it is not a product | PASS |
@@ -33,8 +33,8 @@ the case study both derive from it; if they disagree, this is right.
 | **BR-12** | Detect data-quality defects by behaviour, never by a marker | Data owner | M | `fn_DuplicateTestRuns` matches the business signature | UAT-16 | Planted duplicate found from its signature alone, with no prefix to read | PASS |
 | **BR-13** | Separate policy breaches from data defects | Quality | M | `ImpactClass` + `CountsTowardExposure` declared in `vw_DQ_CheckCatalog` | UAT-18 | 0 Policy-class checks contribute to the gate | PASS |
 | **BR-14** | The data-quality gate must be able to stop the build | Release engineering | M | `usp_RunDataQualityChecks` raises 52030 | Exit-code check | Passes at default (exit 0); raises and exits 1 at a 1.000% tolerance | PASS |
-| **BR-15** | The dataset must rebuild byte for byte | Reviewer | M | `dbo.fn_Rand` — SHA2_256 of a stable key | UAT-22 | Fingerprints 8806 / 135 reproduce on a rebuild | PASS |
-| **BR-16** | Every figure reproducible outside the BI tool | Analyst | M | 7 `@AsOf`-aware procedures in `sql/06_stored_procedures.sql` | UAT-21 | Procedures raise on an unknown build, a zero rig capacity and a reversed range | PASS |
+| **BR-15** | The dataset must rebuild byte for byte | Reviewer | M | `dbo.fn_Rand` — SHA2_256 of a stable key | UAT-22 | Fingerprints 8806 / 135 / 7942 reproduce on a rebuild | PASS |
+| **BR-16** | Every figure reproducible outside the BI tool | Analyst | M | 6 `@AsOf`-aware procedures in `sql/06_stored_procedures.sql` | UAT-21 | Procedures raise on an unknown build, a zero rig capacity and a reversed range | PASS |
 | **BR-17** | An Excel control, not a static report | Test manager | M | `excel/Build_Workbook.ps1` — every dashboard figure a formula over the extracts | `Validate_Workbook.ps1` | 17 of 17 reconcile; no error values anywhere in the file | PASS |
 | **BR-18** | Headline figures implemented twice and reconciled | Reviewer | M | T-SQL and Excel formulas, independently | Validation sheet | 17/17 agree to 0.01; both sides of the headline comparison computed in Excel, not copied | PASS |
 | **BR-19** | Publish the reported metric ALONGSIDE the real one | Programme board | M | `WorkItemCompletionPct` and `ShipReadinessPct` in the same view and adjacent on the dashboard | Workbook checks 3, 7 | 93.86% and 51.96% shown together; gap 41.90 points | PASS |
@@ -86,6 +86,8 @@ Recorded so that a reader can tell a deliberate boundary from an oversight.
 | UAT-21 | Interface | Procedures raise on invalid arguments | Yes |
 | UAT-22 | Reproducibility | Fingerprints reproduce | Yes |
 | UAT-23 | RAID | Openness is as-of correct at a HISTORICAL date | Yes — **fails against the pre-fix code** (12 vs 18) |
+| UAT-24 | Priority queue | Every queued requirement is costed by what its action needs, recomputed at test-case grain | Yes |
+| UAT-25 | Aggregation | The queue, the scorecard and the subsystem cut report the same rig and airframe hours | Yes |
 
 **25 of 25 pass.** The suite asserts an expected case count before reporting and raises if the two
 disagree — a run that dies partway through otherwise prints a pass count covering only the cases
@@ -109,7 +111,7 @@ Stated rather than quietly omitted:
   checked them. The README's run sequence includes both for that reason.
 - **BR-14 is verified by an exit-code check, not by a UAT case.** A test inside the suite cannot
   usefully assert that a *different* script returns a non-zero exit code; it is checked by running
-  the gate at a tightened tolerance and reading `$?`. The command is in the validation report.
+  the gate at a tightened tolerance and reading `$?`. The command is `sqlcmd -S <server> -E -C -b -d TalonDelivery -Q "EXEC dbo.usp_RunDataQualityChecks @MaxAffectedMustShipPct = 1.000"`.
 - **No requirement covers the Power BI layer's correctness.** `Validate_PowerBI_Model.ps1`
   reconciles 30 figures against SQL, but no BR row demands it, so it is currently an
   over-delivery rather than a traced requirement.

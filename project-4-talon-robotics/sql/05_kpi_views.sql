@@ -376,7 +376,7 @@ AS RETURN
     -- As-of correct, and it has to be said explicitly because the obvious
     -- version is not. Counting every work item regardless of date makes
     -- WorkItemCompletionPct constant at every build in the trend -- a flat
-    -- line across twenty months of a programme that was demonstrably closing
+    -- line across ten months of a programme that was demonstrably closing
     -- items throughout. A function that takes a point-in-time parameter and
     -- then answers about "now" for one of its outputs is worse than one that
     -- never offered the parameter.

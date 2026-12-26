@@ -1,231 +1,484 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ridgeline Dispatch Board</title>
 <link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+/* BLUSHEDFOREST, Dashboard category: Forest throughout, a lit
+   atmosphere, KPIs on tinted glass, analysis on panel glass, rose spent on the
+   headline figures, the focal series and the attention signals only.
+   This page must stay self-contained (GitHub Pages, no files outside this
+   folder), so the colours and the material rules it uses are inlined here
+   rather than linked. */
 
 :root{
-  color-scheme: light;
-  --paper: #f3f1ea;
-  --surface: #ffffff;
-  --surface-2: #ece9e0;
-  --ink: #1b1f24;
-  --ink-secondary: #52514e;
-  --ink-muted: #85837c;
-  --hairline: #dedad0;
-  --chrome: #232a35;
-  --chrome-ink: #f3f1ea;
-  --chrome-ink-muted: #a9b1bd;
-  --accent: #b5622a;
-  --accent-ink: #ffffff;
-  --good: #0ca30c;
-  --warning: #b8790a;
-  --serious: #c65a2e;
-  --critical: #c23b3b;
-  --good-bg: #e6f5e0;
-  --warning-bg: #faf0da;
-  --serious-bg: #fbe9de;
-  --critical-bg: #fbe2e2;
-
-  --series-region-1: #2a78d6; /* North Metro */
-  --series-region-2: #eb6834; /* South Metro */
-  --series-region-3: #1baf7a; /* East Valley */
-  --series-region-4: #eda100; /* West Hills */
-  --series-region-5: #e87ba4; /* Central District */
-  --series-hvac: #2a78d6;
-  --series-electrical: #eb6834;
-  --seq-250: #86b6ef;
-  --seq-450: #2a78d6;
-  --seq-650: #104281;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    color-scheme: dark;
-    --paper: #14181d;
-    --surface: #1a1f26;
-    --surface-2: #212730;
-    --ink: #f4f2ec;
-    --ink-secondary: #c3c2b7;
-    --ink-muted: #898781;
-    --hairline: #303844;
-    --chrome: #0e1217;
-    --chrome-ink: #f4f2ec;
-    --chrome-ink-muted: #8b93a1;
-    --accent: #d9824a;
-    --accent-ink: #1a1006;
-    --good: #0ca30c;
-    --warning: #fab219;
-    --serious: #ec835a;
-    --critical: #e66767;
-    --good-bg: #123317;
-    --warning-bg: #3a2c0d;
-    --serious-bg: #3a2015;
-    --critical-bg: #3a1414;
-
-    --series-region-1: #3987e5;
-    --series-region-2: #d95926;
-    --series-region-3: #199e70;
-    --series-region-4: #c98500;
-    --series-region-5: #d55181;
-    --series-hvac: #3987e5;
-    --series-electrical: #d95926;
-    --seq-250: #6da7ec;
-    --seq-450: #3987e5;
-    --seq-650: #184f95;
-  }
-}
-:root[data-theme="dark"]{
   color-scheme: dark;
-  --paper: #14181d;
-  --surface: #1a1f26;
-  --surface-2: #212730;
-  --ink: #f4f2ec;
-  --ink-secondary: #c3c2b7;
-  --ink-muted: #898781;
-  --hairline: #303844;
-  --chrome: #0e1217;
-  --chrome-ink: #f4f2ec;
-  --chrome-ink-muted: #8b93a1;
-  --accent: #d9824a;
-  --accent-ink: #1a1006;
-  --good: #0ca30c;
-  --warning: #fab219;
-  --serious: #ec835a;
-  --critical: #e66767;
-  --good-bg: #123317;
-  --warning-bg: #3a2c0d;
-  --serious-bg: #3a2015;
-  --critical-bg: #3a1414;
 
-  --series-region-1: #3987e5;
-  --series-region-2: #d95926;
-  --series-region-3: #199e70;
-  --series-region-4: #c98500;
-  --series-region-5: #d55181;
-  --series-hvac: #3987e5;
-  --series-electrical: #d95926;
-  --seq-250: #6da7ec;
-  --seq-450: #3987e5;
-  --seq-650: #184f95;
+  /* Palette (§2.1): the only solid colors. Everything else is an alpha of one. */
+  --green-night: #1a2e18;
+  --green-deep: #243a21;
+  --green: #2e4a2a;
+  --green-lite: #3a5a36;
+  --sage: #c8d4b8;
+  --olive: #8a9a7c;
+  --cream: #efe7d4;
+  --cream-2: #e6dcc4;
+  --ink: #1a1a17;
+  --pink: #e89cb1;
+  --pink-deep: #d27e96;
+
+  /* Type (§3.1) */
+  --font-serif: "Source Serif 4", "Source Serif Pro", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  /* Shape, layout, motion (§4, §5.5, §9) */
+  --radius-panel: 8px;
+  --radius-control: 6px;
+  --radius-data: 3px;
+  --radius-pill: 999px;
+  --container: 1280px;
+  --gutter: 20px;
+  --duration-hover: 160ms;
+  --duration-entrance: 450ms;
+  --ease-settle: cubic-bezier(.2, .8, .2, 1);
+  --blur-panel: 10px;
+  --blur-control: 8px;
+  --glow-soft: 0 0 20px rgba(200, 212, 184, .18);
+
+  /* Forest roles (§2.3) */
+  --surface-canvas: var(--green-night);
+  --surface-panel-solid: #284225;
+  --surface-hover: rgba(239, 231, 212, .08);
+  --text-primary: var(--cream);
+  --text-secondary: var(--sage);
+  --text-tertiary: var(--olive);
+  --text-on-accent: var(--green-night);
+  --line: rgba(239, 231, 212, .14);
+  --line-strong: rgba(239, 231, 212, .26);
+  --accent: var(--pink);
+  --accent-strong: var(--pink-deep);
+  --focus-ring: var(--pink);
+
+  /* Forest materials (§5) */
+  --atmo-base: linear-gradient(180deg, var(--green-deep), var(--green-night));
+  --atmo-lights:
+    radial-gradient(840px 460px at 88% -20%, rgba(232, 156, 177, .18), transparent 65%),
+    radial-gradient(950px 520px at 10% -8%, rgba(58, 90, 54, .30), transparent 68%),
+    radial-gradient(620px 420px at 50% 110%, rgba(239, 231, 212, .07), transparent 72%);
+  --glass-panel: rgba(36, 58, 33, .72);
+  --glass-tint: linear-gradient(130deg, rgba(239, 231, 212, .04), rgba(232, 156, 177, .06), rgba(46, 74, 42, .06));
+  --glass-control: rgba(36, 58, 33, .8);
+  --glass-edge: var(--line);
+  --glass-edge-strong: var(--line-strong);
+  --glass-highlight: inset 0 1px 0 rgba(239, 231, 212, .07);
+  --shadow-raise: 0 12px 28px rgba(26, 26, 23, .25);
+  --text-sheen: linear-gradient(92deg, var(--cream) 0%, var(--pink) 50%, var(--cream) 100%);
+  --_orb-a: conic-gradient(from 80deg, var(--green), var(--green-lite), var(--pink), var(--sage), var(--green));
+  --_orb-b: conic-gradient(from 180deg, var(--pink), var(--pink-deep), var(--green), var(--pink));
+  --_orb-opacity: .10;
+  --_grain-dot: rgba(239, 231, 212, .4);
+
+  /* Status (RAG). No new hues: hue never carries status alone, the label word
+     (or the risk number) always stays. Each fill has its own text color. */
+  --good: var(--sage);          --good-ink: var(--green-deep);      /* on track */
+  --warning: var(--cream-2);    --warning-ink: var(--ink);          /* watch */
+  --serious: var(--pink-deep);  --serious-ink: var(--green-night);  /* attention, second tier */
+  --critical: var(--pink);      --critical-ink: var(--green-night); /* attention / breach */
+  --ink-muted: var(--text-secondary); /* legacy name the data-quality cards still read */
+
+  /* Data series (§2.5): 1 rose (focal), 2 cream (comparison). Bars for series
+     1 and 2 use the gradients defined in the hidden <svg> below the top bar. */
+  --series-a: var(--pink);
+  --series-b: var(--cream);
+  --series-hvac: var(--series-a);
+  --series-electrical: var(--series-b);
+  /* Skill ladder: one measure across an ordinal scale, so a sequential step
+     rather than a series: "darker step = more senior". */
+  --seq-250: var(--cream);
+  --seq-450: var(--sage);
+  --seq-650: var(--olive);
 }
 
-*{box-sizing:border-box;}
+/* No backdrop-filter: glass turns near-opaque so text never depends on what is behind it (§5.9). */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --glass-panel: var(--surface-panel-solid); --glass-control: var(--green-deep); }
+}
+
+/* ---------- base and atmosphere (§5.1) ---------- */
+*{ box-sizing:border-box; }
+html{ background:var(--surface-canvas); color:var(--text-primary); }
 body{
-  margin:0; background:var(--paper); color:var(--ink);
-  font-family:"IBM Plex Sans", system-ui, sans-serif;
-  font-size:14px; line-height:1.5;
+  margin:0; min-height:100vh;
+  background:var(--atmo-lights), var(--atmo-base);
+  background-attachment:fixed;
+  color:var(--text-primary);
+  font-family:var(--font-serif); font-size:15px; line-height:1.5;
+  -webkit-font-smoothing:antialiased;
 }
-.mono{ font-family:"IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
-h1,h2,h3{ font-family:"Oswald", system-ui, sans-serif; text-wrap:balance; margin:0; letter-spacing:.01em; }
+.mono{
+  font-family:var(--font-mono); font-weight:500; font-size:11px; letter-spacing:.12em;
+  text-transform:uppercase; font-variant-numeric:tabular-nums;
+}
+h1,h2,h3{ font-family:var(--font-serif); font-weight:500; text-wrap:balance; margin:0; }
 a{ color:inherit; }
+:where(a, button, [tabindex]):focus-visible{ outline:2px solid var(--focus-ring); outline-offset:2px; }
 
-/* ---------- header ---------- */
+.atmosphere{ position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; }
+:where(.atmosphere ~ *){ position:relative; z-index:1; }
+.atmosphere .orb{
+  position:absolute; width:40vw; height:40vw; min-width:320px; min-height:320px;
+  border-radius:50%; opacity:var(--_orb-opacity); filter:blur(36px); will-change:transform;
+}
+.atmosphere .orb-a{ left:4%; top:22%; background:var(--_orb-a); animation:bf-orb-a 18s linear infinite; }
+.atmosphere .orb-b{ right:4%; bottom:6%; background:var(--_orb-b); animation:bf-orb-b 20s linear infinite; }
+.atmosphere .grain{
+  position:absolute; inset:0; opacity:.05;
+  background-image:radial-gradient(var(--_grain-dot) .45px, transparent .45px); background-size:3px 3px;
+}
+.atmosphere .streak{
+  position:absolute; top:-18%; right:-16%; width:70vw; height:32vh; opacity:.4; filter:blur(12px);
+  background:linear-gradient(90deg, transparent, rgba(232, 156, 177, .10), rgba(239, 231, 212, .06), transparent);
+  transform:rotate(-8deg); animation:bf-streak 16s ease-in-out infinite alternate;
+}
+@keyframes bf-orb-a{ to{ transform:rotate(360deg); } }
+@keyframes bf-orb-b{ to{ transform:rotate(-360deg); } }
+@keyframes bf-streak{ from{ transform:rotate(-8deg) translateX(-2%); } to{ transform:rotate(-8deg) translateX(6%); } }
+@keyframes bf-fade-up{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
+.reveal, .stagger > *{ animation:bf-fade-up var(--duration-entrance) var(--ease-settle) backwards; }
+.stagger > :nth-child(2){ animation-delay:60ms; }
+.stagger > :nth-child(3){ animation-delay:120ms; }
+.stagger > :nth-child(4){ animation-delay:180ms; }
+.stagger > :nth-child(5){ animation-delay:240ms; }
+
+/* Gradient definitions for the chart bars; painted nowhere themselves. */
+.bf-defs{ position:absolute; width:0; height:0; overflow:hidden; }
+
+/* ---------- top bar (§7.1): floats on the atmosphere, 1px hairline ---------- */
 .topbar{
-  background:var(--chrome); color:var(--chrome-ink);
-  padding: 18px clamp(16px,4vw,40px);
-  display:flex; flex-wrap:wrap; align-items:baseline; gap:10px 28px;
-  border-bottom: 3px solid var(--accent);
+  width:min(calc(var(--container) - 2 * var(--gutter)), calc(100% - 2 * var(--gutter)));
+  margin:0 auto; min-height:64px; padding:12px 0;
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px 24px;
+  border-bottom:1px solid var(--line);
 }
-.wordmark{ font-size:22px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
-.wordmark span{ color:var(--accent); }
-.tagline{ color:var(--chrome-ink-muted); font-size:13px; max-width:640px; }
-.datadisclosure{
-  margin-left:auto; font-size:11px; color:var(--chrome-ink-muted);
-  border:1px solid #ffffff2a; border-radius:20px; padding:5px 12px; white-space:nowrap;
+.wordmark{
+  font-family:var(--font-mono); font-weight:500; font-size:12px; line-height:1.3;
+  letter-spacing:.12em; text-transform:uppercase; color:var(--text-primary); white-space:nowrap;
 }
+.wordmark span{ display:block; color:var(--text-secondary); }
+.tagline{ flex:1 1 360px; max-width:680px; font-size:15px; line-height:1.5; color:var(--text-secondary); }
 
-.wrap{ max-width:1240px; margin:0 auto; padding: 28px clamp(16px,4vw,40px) 60px; }
-
-.question-bar{
-  background:var(--surface-2); border:1px solid var(--hairline); border-radius:10px;
-  padding:16px 20px; margin-bottom:28px; display:flex; gap:16px; align-items:center; flex-wrap:wrap;
-}
-.question-bar .q-label{ text-transform:uppercase; font-size:11px; letter-spacing:.08em; color:var(--ink-muted); font-weight:600; }
-.question-bar .q-text{ font-size:16px; font-weight:500; }
+/* Glass pills (§7.4): Level 3 capsule with the sage → rose tint. The scope
+   pill is the view's one glowing pill group (§5.6). Block-level text inside
+   (not flex) so the spaces around the bold run survive. */
+.datadisclosure,
 .scope-chip{
-  margin-left:auto; font-size:12px; background:var(--surface); border:1px solid var(--hairline);
-  border-radius:20px; padding:6px 14px; color:var(--ink-secondary);
+  display:inline-block; padding:7px 12px;
+  border:1px solid var(--glass-edge-strong); border-radius:var(--radius-pill);
+  background:linear-gradient(90deg, rgba(200, 212, 184, .08), rgba(232, 156, 177, .10)), var(--glass-control);
+  -webkit-backdrop-filter:blur(var(--blur-control)); backdrop-filter:blur(var(--blur-control));
+  box-shadow:var(--glass-highlight);
+  font-family:var(--font-mono); font-weight:500; font-size:11px; line-height:1.2;
+  letter-spacing:.12em; text-transform:uppercase; color:var(--text-primary); white-space:nowrap;
 }
-.scope-chip b{ color:var(--ink); }
+.datadisclosure{ margin-left:auto; }
+.scope-chip{ color:var(--text-secondary); box-shadow:var(--glass-highlight), var(--glow-soft); }
+.scope-chip b{ font-weight:500; color:var(--text-primary); }
 
-/* ---------- stat tiles ---------- */
-.tiles{ display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-bottom:34px; }
+.wrap{ max-width:var(--container); margin:0 auto; padding:0 var(--gutter) 40px; }
+
+/* ---------- page head: the business question is the page's one sheen title (§3.3) ---------- */
+.question-bar{
+  display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center;
+  gap:16px 24px; padding:40px 0 32px;
+}
+.question-bar .q-label{
+  grid-column:1; grid-row:1;
+  font-family:var(--font-mono); font-weight:500; font-size:12px; line-height:1.2;
+  letter-spacing:.12em; text-transform:uppercase; color:var(--text-secondary);
+}
+.question-bar .scope-chip{ grid-column:2; grid-row:1; justify-self:end; }
+.question-bar .q-text{
+  grid-column:1 / -1; grid-row:2; display:block; max-width:23em;
+  font-family:var(--font-serif); font-weight:600; font-size:clamp(32px, 3.4vw, 48px);
+  line-height:1.04; letter-spacing:-.02em; text-wrap:balance;
+  color:var(--text-primary);
+  background:var(--text-sheen);
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+  padding-bottom:.1em; margin-bottom:-.1em;
+}
+@supports not ((background-clip: text) or (-webkit-background-clip: text)) {
+  .question-bar .q-text{ background:none; -webkit-text-fill-color:currentColor; }
+}
+
+/* ---------- KPI cards (§7.5): tinted glass, rose headline numerals ---------- */
+.tiles{ display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:12px; }
 .tile{
-  background:var(--surface); border:1px solid var(--hairline); border-radius:10px; padding:16px 18px;
-  display:flex; flex-direction:column; gap:6px;
+  min-width:0; padding:16px;
+  display:flex; flex-direction:column; gap:8px;
+  background:var(--glass-tint), var(--glass-panel);
+  -webkit-backdrop-filter:blur(var(--blur-panel)); backdrop-filter:blur(var(--blur-panel));
+  border:1px solid var(--glass-edge); border-radius:var(--radius-panel);
+  box-shadow:var(--glass-highlight);
 }
-.tile .label{ font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-muted); font-weight:600; }
-.tile .value{ font-family:"Oswald",sans-serif; font-size:32px; font-weight:600; line-height:1; }
-.tile .sub{ font-size:12px; color:var(--ink-secondary); }
-.tile .sub b{ font-weight:600; }
-.pill{ display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:600; padding:2px 9px; border-radius:20px; }
-.pill.good{ background:var(--good-bg); color:var(--good); }
-.pill.warning{ background:var(--warning-bg); color:var(--warning); }
-.pill.serious{ background:var(--serious-bg); color:var(--serious); }
-.pill.critical{ background:var(--critical-bg); color:var(--critical); }
+.tile .label,
+.tile .sub{
+  font-family:var(--font-mono); font-weight:500; font-size:11px; line-height:1.6;
+  letter-spacing:.12em; text-transform:uppercase; color:var(--text-secondary);
+}
+.tile .value{
+  font-family:var(--font-serif); font-weight:500; font-size:44px; line-height:1;
+  letter-spacing:-.02em; font-variant-numeric:lining-nums tabular-nums; color:var(--accent);
+}
+.tile .sub b{ font-weight:500; color:var(--text-primary); }
+/* A status pill and its reference: the reference wraps as one phrase, never one word at a time. */
+.tile .sub:has(.pill){ display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; }
 
-/* ---------- section chrome ---------- */
-.section-head{ display:flex; align-items:baseline; gap:12px; margin: 6px 0 14px; }
-.section-head h2{ font-size:19px; font-weight:600; }
-.section-head .hint{ font-size:12px; color:var(--ink-muted); }
-.panel{ background:var(--surface); border:1px solid var(--hairline); border-radius:12px; padding:20px 22px; }
-.grid-2{ display:grid; grid-template-columns: 1.3fr 1fr; gap:18px; }
-.grid-2b{ display:grid; grid-template-columns: 1fr 1fr; gap:18px; }
-@media (max-width: 880px){ .grid-2, .grid-2b{ grid-template-columns:1fr; } }
-.stack{ display:flex; flex-direction:column; gap:18px; }
+/* Status capsule: filled per the RAG mapping, mono label, text color per fill. */
+.pill{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  min-height:20px; padding:2px 8px; vertical-align:1px;
+  border:1px solid transparent; border-radius:var(--radius-pill);
+  font-family:var(--font-mono); font-weight:500; font-size:10px; line-height:1.2;
+  letter-spacing:.08em; text-transform:uppercase; white-space:nowrap;
+}
+.pill.good{ background:var(--good); border-color:var(--good); color:var(--good-ink); }
+.pill.warning{ background:var(--warning); border-color:var(--warning); color:var(--warning-ink); }
+.pill.serious{ background:var(--serious); border-color:var(--serious); color:var(--serious-ink); }
+.pill.critical{ background:var(--critical); border-color:var(--critical); color:var(--critical-ink); }
+
+/* ---------- section heads and panels ---------- */
+.section-head{ display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 16px; margin:48px 0 16px; }
+.section-head h2{ font-size:24px; line-height:1.15; letter-spacing:-.01em; color:var(--text-primary); }
+.section-head .hint{ font-size:15px; line-height:1.5; color:var(--text-secondary); }
+.panel{
+  min-width:0; padding:20px; color:var(--text-primary);
+  background:var(--glass-panel);
+  -webkit-backdrop-filter:blur(var(--blur-panel)); backdrop-filter:blur(var(--blur-panel));
+  border:1px solid var(--glass-edge); border-radius:var(--radius-panel);
+  box-shadow:var(--glass-highlight);
+}
+.panel-head{ margin:0 0 16px; }
+.panel-head h2{
+  font-family:var(--font-mono); font-weight:500; font-size:11px; line-height:1.4;
+  letter-spacing:.12em; text-transform:uppercase; color:var(--text-secondary);
+}
+.grid-2{ display:grid; grid-template-columns:minmax(0, 7fr) minmax(0, 5fr); gap:12px; }
+.grid-2b{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:12px; }
+.stack{ display:flex; flex-direction:column; gap:16px; }
 
 /* ---------- charts (svg) ---------- */
 svg{ display:block; overflow:visible; }
-.axis-label{ font-size:10.5px; fill:var(--ink-muted); font-family:"IBM Plex Sans",sans-serif; }
-.gridline{ stroke:var(--hairline); stroke-width:1; }
-.baseline{ stroke:var(--ink-muted); stroke-width:1; }
-.bar-label{ font-size:11px; fill:var(--ink-secondary); font-family:"IBM Plex Mono",monospace; font-weight:500; }
-.target-line{ stroke:var(--critical); stroke-width:1.5; stroke-dasharray:4 3; }
-.target-text{ font-size:10px; fill:var(--critical); font-family:"IBM Plex Mono",monospace; }
-.legend{ display:flex; gap:16px; flex-wrap:wrap; margin-top:12px; font-size:12px; color:var(--ink-secondary); }
-.legend .sw{ display:inline-flex; align-items:center; gap:6px; }
-.legend .dot{ width:10px; height:10px; border-radius:2px; display:inline-block; }
+/* Below 1100px each chart keeps its natural size (its viewBox width). */
+#chart-utilization > svg{ width:100%; max-width:520px; }
+#chart-sla > svg{ width:100%; max-width:420px; }
+#chart-seasonality > svg{ width:100%; max-width:460px; }
+#chart-skill > svg{ width:100%; max-width:460px; }
+/* On a wide screen the charts fill their panels. Height follows the viewBox, so
+   the scale is even and the hover maths, which reads the drawn width, holds. */
+@media (min-width:1100px){
+  :is(#chart-utilization, #chart-sla, #chart-seasonality, #chart-skill) > svg{ max-width:none; height:auto; }
+  #chart-utilization > .legend{ margin-top:28px; }
+}
+/* A value label breaks any rule that passes behind it. */
+#chart-utilization .bar-label:not([text-anchor]){ paint-order:stroke; stroke:color-mix(in srgb, var(--green-night) 92%, var(--cream-2)); stroke-width:10px; stroke-linejoin:round; } /* the 75% line passes behind the figures */
+.axis-label{
+  font-family:var(--font-mono); font-weight:500; font-size:10px; letter-spacing:.08em;
+  text-transform:uppercase; fill:var(--text-secondary);
+}
+.gridline{ stroke:var(--line); stroke-width:1; }
+.baseline{ stroke:var(--line-strong); stroke-width:1; }
+.bar-label{
+  font-family:var(--font-mono); font-weight:500 !important; font-size:10px; letter-spacing:.08em;
+  text-transform:uppercase; fill:var(--text-secondary);
+}
+#chart-skill .bar-label[style]{ font-size:11px; letter-spacing:.12em; } /* the two group titles */
+.target-line{ stroke:var(--sage); stroke-width:1.5; stroke-dasharray:4 3; }
+.target-text{
+  font-family:var(--font-mono); font-weight:500; font-size:10px; letter-spacing:.08em;
+  text-transform:uppercase; fill:var(--text-secondary);
+}
+#chart-seasonality path{ stroke-linecap:round; stroke-linejoin:round; }
+.legend{
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin-top:16px;
+  font-size:15px; line-height:1.5; color:var(--text-secondary);
+}
+.legend + .legend{ margin-top:12px; }
+.legend .sw{
+  display:inline-flex; align-items:center; gap:8px;
+  font-family:var(--font-mono); font-weight:500; font-size:11px; line-height:1.2;
+  letter-spacing:.12em; text-transform:uppercase;
+}
+.legend .sw ~ span:not(.sw){ flex-basis:100%; }
+.legend .dot{ width:8px; height:8px; border-radius:50%; display:inline-block; flex-shrink:0; }
 .bar-rect{ rx:3; }
 .hoverable{ cursor:default; }
 .hit{ fill:transparent; }
+
+/* Tooltip (§7.4): opaque, because it sits over bright bars. */
 .tooltip{
-  position:fixed; pointer-events:none; background:var(--chrome); color:var(--chrome-ink);
-  font-size:12px; padding:8px 11px; border-radius:7px; line-height:1.4; z-index:50;
-  box-shadow:0 6px 18px rgba(0,0,0,.25); opacity:0; transition:opacity .08s; max-width:220px;
+  position:fixed; pointer-events:none; z-index:50; max-width:240px;
+  padding:8px 12px; opacity:0; transition:opacity var(--duration-hover) var(--ease-settle);
+  background:var(--surface-panel-solid); color:var(--text-primary);
+  border:1px solid var(--glass-edge-strong); border-radius:var(--radius-control);
+  box-shadow:var(--glass-highlight), var(--shadow-raise);
+  font-family:var(--font-serif); font-size:14px; line-height:1.45;
+  font-variant-numeric:lining-nums tabular-nums;
 }
-.tooltip b{ color:var(--accent); }
+.tooltip b{
+  display:inline-block; margin-bottom:2px;
+  font-family:var(--font-mono); font-weight:500; font-size:11px; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--text-secondary);
+}
 
-/* ---------- priority queue ---------- */
-.queue-table{ width:100%; border-collapse:collapse; }
+/* ---------- priority queue (§7.5 data table) ---------- */
+.table-panel{ overflow-x:auto; padding:8px 20px 8px; }
+.queue-table{ width:100%; min-width:960px; border-collapse:collapse; }
 .queue-table th{
-  text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-muted);
-  font-weight:600; padding:0 10px 10px; border-bottom:1px solid var(--hairline);
+  text-align:left; padding:12px 8px; border-bottom:1px solid var(--line-strong); white-space:nowrap;
+  font-family:var(--font-mono); font-weight:500; font-size:11px; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--text-secondary);
 }
-.queue-table td{ padding:12px 10px; border-bottom:1px solid var(--hairline); font-size:13px; vertical-align:top; }
+.queue-table td{
+  padding:12px 8px; border-bottom:1px solid var(--line); vertical-align:top;
+  font-size:14px; line-height:1.4; color:var(--text-primary);
+}
 .queue-table tr:last-child td{ border-bottom:none; }
+.queue-table th:nth-child(n+5):nth-child(-n+8){ text-align:right; }
+.queue-table th:nth-child(9),
+.queue-table td:nth-child(9){ text-align:center; }
+.queue-table th:first-child,
+.queue-table td:first-child{ width:12px; min-width:12px; padding:0; position:relative; }
 .queue-row{ position:relative; }
-.sev-stripe{ width:5px; border-radius:3px; }
-.tech-name{ font-weight:600; }
-.tech-id{ color:var(--ink-muted); font-size:11.5px; }
-.risk-badge{
-  display:inline-flex; align-items:center; justify-content:center; min-width:26px; height:22px;
-  border-radius:6px; font-weight:700; font-size:12.5px; font-family:"IBM Plex Mono",monospace;
+/* The severity stripe is a non-text mark; the risk number beside it carries the meaning. */
+.sev-stripe{ position:absolute; left:0; top:12px; bottom:12px; width:4px; height:auto !important; border-radius:var(--radius-data); }
+.tech-name{ font-weight:600; white-space:nowrap; }
+.queue-table td:nth-child(3),
+.queue-table td:nth-child(4){ white-space:nowrap; }
+.tech-id{ margin-top:4px; color:var(--text-secondary); }
+.kpi-cell{ text-align:right; font-variant-numeric:lining-nums tabular-nums; white-space:nowrap; }
+/* A breached threshold: a rose dot (attention signal) plus weight, never hue alone. */
+.kpi-cell.bad{ font-weight:600; color:var(--text-primary); }
+.kpi-cell.bad::before{
+  content:""; display:inline-block; width:8px; height:8px; margin-right:8px; vertical-align:1px;
+  border-radius:50%; background:var(--critical);
 }
-.kpi-cell{ font-family:"IBM Plex Mono",monospace; font-variant-numeric:tabular-nums; white-space:nowrap; }
-.kpi-cell.bad{ color:var(--critical); font-weight:600; }
-.action-text{ color:var(--ink-secondary); font-size:12.5px; max-width:340px; }
+.risk-badge{ min-width:28px; min-height:22px; padding:2px 8px; font-size:12px; letter-spacing:0; font-variant-numeric:tabular-nums; }
+.action-text{ min-width:300px; color:var(--text-secondary); }
 
-/* ---------- DQ strip ---------- */
-.dq-strip{ display:flex; flex-wrap:wrap; gap:12px; }
+/* ---------- data-quality strip ---------- */
+.dq-strip{ display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:12px; }
 .dq-card{
-  flex:1 1 200px; background:var(--surface); border:1px solid var(--hairline); border-radius:10px;
-  padding:14px 16px; display:flex; flex-direction:column; gap:5px;
+  min-width:0; padding:16px; display:flex; flex-direction:column; gap:8px;
+  background:var(--glass-panel);
+  -webkit-backdrop-filter:blur(var(--blur-panel)); backdrop-filter:blur(var(--blur-panel));
+  border:1px solid var(--glass-edge); border-radius:var(--radius-panel);
+  box-shadow:var(--glass-highlight);
 }
-.dq-card .name{ font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.03em; }
-.dq-card .rate{ font-family:"IBM Plex Mono",monospace; font-size:20px; font-weight:500; }
+.dq-card .name{
+  font-family:var(--font-mono); font-weight:500; font-size:11px; line-height:1.4;
+  letter-spacing:.12em; text-transform:uppercase; color:var(--text-secondary);
+}
+.dq-card .rate{
+  font-family:var(--font-serif); font-weight:500; font-size:32px; line-height:1;
+  letter-spacing:-.02em; font-variant-numeric:lining-nums tabular-nums;
+}
+.dq-card .rate + div{
+  font-family:var(--font-mono); font-weight:500; font-size:11px !important; line-height:1.4;
+  letter-spacing:.12em; text-transform:uppercase; color:var(--text-secondary) !important;
+}
 
-footer{ margin-top:46px; padding-top:18px; border-top:1px solid var(--hairline); color:var(--ink-muted); font-size:11.5px; line-height:1.7; }
-footer code{ font-family:"IBM Plex Mono",monospace; background:var(--surface-2); padding:1px 5px; border-radius:4px; }
+/* ---------- footer note ---------- */
+footer{
+  margin-top:48px; padding-top:20px; border-top:1px solid var(--line);
+  color:var(--text-secondary); font-size:14px; line-height:1.7;
+}
+footer code{
+  font-family:var(--font-mono); font-weight:500; font-size:12.5px; letter-spacing:0;
+  color:var(--text-primary); background:var(--surface-hover);
+  padding:1px 6px; border-radius:var(--radius-data); overflow-wrap:anywhere;
+}
+
+/* ---------- responsive (§4.3) ---------- */
+@media (max-width: 1279px){
+  .tiles, .dq-strip{ grid-template-columns:repeat(6, minmax(0, 1fr)); }
+  .tile, .dq-card{ grid-column:span 2; }
+  .tile:nth-child(n+4), .dq-card:nth-child(n+4){ grid-column:span 3; }
+}
+@media (max-width: 1199px){
+  .grid-2, .grid-2b{ grid-template-columns:minmax(0, 1fr); }
+}
+@media (max-width: 1023px){
+  .tiles{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .tile, .tile:nth-child(n+4){ grid-column:auto; }
+  .tile:last-child{ grid-column:1 / -1; }
+}
+@media (max-width: 767px){
+  :root{ --gutter:12px; }
+  .atmosphere .orb{ width:60vw; height:60vw; min-width:0; min-height:0; }
+  .atmosphere .streak{ display:none; }
+  .datadisclosure{ margin-left:0; }
+  /* Pills drop to the compact tag size (label-xs) so each stays one line at 375px. */
+  .datadisclosure, .scope-chip{ padding:6px 8px; font-size:10px; letter-spacing:.08em; white-space:normal; }
+  .question-bar{ grid-template-columns:minmax(0, 1fr); padding:28px 0 24px; gap:12px; }
+  .question-bar .q-label,
+  .question-bar .q-text,
+  .question-bar .scope-chip{ grid-column:auto; grid-row:auto; justify-self:start; }
+  .tiles, .dq-strip{ grid-template-columns:minmax(0, 1fr); }
+  .tile, .tile:nth-child(n+4), .tile:last-child,
+  .dq-card, .dq-card:nth-child(n+4){ grid-column:auto; }
+  .tile .value{ font-size:36px; }
+  .action-text{ min-width:400px; } /* the ledger scrolls sideways; keep its sentences readable */
+  .section-head{ margin:40px 0 12px; }
+  /* Charts keep their natural size (type never below 10px) and scroll sideways;
+     their legends and notes stay pinned to the visible width of the panel. */
+  .panel{ container-type:inline-size; }
+  #chart-utilization, #chart-sla, #chart-seasonality, #chart-skill{ display:grid; overflow-x:auto; overscroll-behavior-x:contain; padding-bottom:12px; }
+  #chart-utilization{ grid-template-columns:520px; }
+  #chart-sla{ grid-template-columns:420px; }
+  #chart-seasonality, #chart-skill{ grid-template-columns:460px; }
+  #chart-utilization > svg{ min-width:520px; }
+  #chart-sla > svg{ min-width:420px; }
+  #chart-seasonality > svg{ min-width:460px; }
+  #chart-skill > svg{ min-width:460px; }
+  :is(#chart-utilization, #chart-sla, #chart-seasonality, #chart-skill) > .legend{ position:sticky; left:0; width:min(100%, 100cqw); }
+}
+
+/* ---------- reduced motion and forced colors (§9, §5.9) ---------- */
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{
+    transition-duration:.001s !important; animation-duration:.001s !important; animation-iteration-count:1 !important;
+  }
+  .atmosphere .orb, .atmosphere .streak, .reveal, .stagger > *{ animation:none !important; }
+}
+@media (forced-colors: active){
+  .atmosphere{ display:none; }
+  .question-bar .q-text{ background:none; -webkit-text-fill-color:currentColor; color:CanvasText; }
+  svg rect, svg path, svg circle, .legend .dot, .sev-stripe, .pill, .kpi-cell.bad::before{ forced-color-adjust:none; }
+}
 </style>
+</head>
+<body data-surface="forest" data-atmosphere>
+<!-- Composition: "Dispatch board" — a lit Forest atmosphere (two orbs, grain, one streak); the top bar floats on it with the two-line wordmark, the tagline and the disclosure pill; the business question is the page's one sheen title with its glowing scope pill; five tinted KPI cards; two 7/5 rows of chart panels under serif section heads; a full-width ledger panel for the priority queue; a row of five data-quality cards; the methodology note on the atmosphere. No stage. -->
+
+<div class="atmosphere" aria-hidden="true">
+  <span class="orb orb-a"></span><span class="orb orb-b"></span>
+  <span class="grain"></span><span class="streak"></span>
+</div>
+
+<svg class="bf-defs" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <defs>
+    <!-- §2.5 series 1 (--bar-a) and series 2 (--bar-b), laid along horizontal bars: base deep, tip light -->
+    <linearGradient id="bf-bar-a-h" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--pink-deep)"/><stop offset="1" style="stop-color:var(--pink)"/></linearGradient>
+    <linearGradient id="bf-bar-b-h" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--cream-2)"/><stop offset="1" style="stop-color:var(--cream)"/></linearGradient>
+    <!-- §5.7 area fill under the focal line: rose .24 fading to 0, top-down -->
+    <linearGradient id="bf-area-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--pink);stop-opacity:.24"/><stop offset="1" style="stop-color:var(--pink);stop-opacity:0"/></linearGradient>
+  </defs>
+</svg>
 
 <div class="topbar">
   <div class="wordmark">RIDGELINE <span>DISPATCH BOARD</span></div>
@@ -235,22 +488,22 @@ footer code{ font-family:"IBM Plex Mono",monospace; background:var(--surface-2);
 
 <div class="wrap">
 
-  <div class="question-bar">
+  <div class="question-bar reveal">
     <span class="q-label">Business question</span>
     <span class="q-text">Where is technician capacity being wasted, and which dispatch decisions should change this week?</span>
     <span class="scope-chip">Reporting month: <b>December 2025</b> · All regions</span>
   </div>
 
-  <div class="tiles" id="tiles"></div>
+  <div class="tiles stagger" id="tiles"></div>
 
   <div class="section-head">
     <h2>Where capacity is going</h2>
     <span class="hint">Technician utilization by region — target 75%, floor 60%</span>
   </div>
-  <div class="grid-2" style="margin-bottom:22px;">
+  <div class="grid-2">
     <div class="panel"><div id="chart-utilization"></div></div>
     <div class="panel">
-      <div class="section-head" style="margin-top:0;"><h2 style="font-size:15px;">SLA compliance: overall vs. urgent (1-hr window)</h2></div>
+      <div class="panel-head"><h2>SLA compliance: overall vs. urgent (1-hr window)</h2></div>
       <div id="chart-sla"></div>
     </div>
   </div>
@@ -259,13 +512,13 @@ footer code{ font-family:"IBM Plex Mono",monospace; background:var(--surface-2);
     <h2>Demand &amp; quality drivers</h2>
     <span class="hint">Seasonality and the skill-to-rework relationship</span>
   </div>
-  <div class="grid-2" style="margin-bottom:30px;">
+  <div class="grid-2">
     <div class="panel">
-      <div class="section-head" style="margin-top:0;"><h2 style="font-size:15px;">Monthly job volume by category</h2></div>
+      <div class="panel-head"><h2>Monthly job volume by category</h2></div>
       <div id="chart-seasonality"></div>
     </div>
     <div class="panel">
-      <div class="section-head" style="margin-top:0;"><h2 style="font-size:15px;">First-time-fix &amp; callback by skill level</h2></div>
+      <div class="panel-head"><h2>First-time-fix &amp; callback by skill level</h2></div>
       <div id="chart-skill"></div>
     </div>
   </div>
@@ -274,13 +527,13 @@ footer code{ font-family:"IBM Plex Mono",monospace; background:var(--surface-2);
     <h2>This week's priority action queue</h2>
     <span class="hint">Ranked by risk score — technicians breaching one or more thresholds, December 2025</span>
   </div>
-  <div class="panel" style="margin-bottom:30px; overflow-x:auto;">
+  <div class="panel table-panel">
     <table class="queue-table" id="queue-table"></table>
   </div>
 
   <div class="section-head">
     <h2>Data quality controls</h2>
-    <span class="hint">Independently re-implemented in SQL and Excel — cross-checked, not assumed to agree</span>
+    <span class="hint">Five checks run in SQL; three are re-implemented in Excel and cross-checked</span>
   </div>
   <div class="dq-strip" id="dq-strip"></div>
 
@@ -316,12 +569,14 @@ const DATA = {
   function fmtMoney(v){ return '$'+Math.round(v).toLocaleString('en-US'); }
 
   const REGION_ORDER = ["North Metro","South Metro","East Valley","West Hills","Central District"];
+  // BLUSHEDFOREST §2.5: South Metro, the underutilization story, is the focal
+  // series 1 (rose gradient); the other regions are series 2 (cream gradient).
   const REGION_COLOR = {
-    "North Metro": 'var(--series-region-1)',
-    "South Metro": 'var(--series-region-2)',
-    "East Valley": 'var(--series-region-3)',
-    "West Hills": 'var(--series-region-4)',
-    "Central District": 'var(--series-region-5)'
+    "North Metro": 'url(#bf-bar-b-h)',
+    "South Metro": 'url(#bf-bar-a-h)',
+    "East Valley": 'url(#bf-bar-b-h)',
+    "West Hills": 'url(#bf-bar-b-h)',
+    "Central District": 'url(#bf-bar-b-h)'
   };
   const MONTH_ABBR = ["","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
@@ -376,7 +631,8 @@ const DATA = {
     });
     // target line at 75
     const tx = padL + scaleX(75);
-    svg.appendChild(el('line',{x1:tx,x2:tx,y1:padT-2,y2:h-padB+2, class:'target-line'}));
+    // behind the bars and their labels, so it never crosses a value
+    svg.insertBefore(el('line',{x1:tx,x2:tx,y1:padT+4,y2:h-padB+2, class:'target-line'}), svg.querySelector('rect'));
     const tt = el('text',{x:tx, y:padT-2, class:'target-text', 'text-anchor':'middle'}); tt.textContent='75% target'; svg.appendChild(tt);
 
     document.getElementById('chart-utilization').appendChild(svg);
@@ -404,12 +660,12 @@ const DATA = {
       const bh = 15;
       // overall (lighter/secondary)
       const w1 = Math.max(scaleX(r.OverallSLAPct),1);
-      const rect1 = el('rect',{x:padL,y:gy,width:w1,height:bh,rx:3, fill:'var(--ink-muted)'});
+      const rect1 = el('rect',{x:padL,y:gy,width:w1,height:bh,rx:3, fill:'url(#bf-bar-b-h)'});
       svg.appendChild(rect1);
       const v1 = el('text',{x:padL+w1+7,y:gy+bh-3,class:'bar-label'}); v1.textContent=fmtPct(r.OverallSLAPct); svg.appendChild(v1);
       // tight (accent, the story)
       const w2 = Math.max(scaleX(r.TightSLAPct),1);
-      const rect2 = el('rect',{x:padL,y:gy+bh+6,width:w2,height:bh,rx:3, fill:'var(--critical)'});
+      const rect2 = el('rect',{x:padL,y:gy+bh+6,width:w2,height:bh,rx:3, fill:'url(#bf-bar-a-h)'});
       svg.appendChild(rect2);
       const v2 = el('text',{x:padL+w2+7,y:gy+bh+6+bh-3,class:'bar-label'}); v2.textContent=fmtPct(r.TightSLAPct); svg.appendChild(v2);
       const hit = el('rect',{x:0,y:gy,width:w,height:groupH,class:'hit'});
@@ -419,7 +675,7 @@ const DATA = {
     });
     document.getElementById('chart-sla').appendChild(svg);
     const legend = document.createElement('div'); legend.className='legend';
-    legend.innerHTML = `<span class="sw"><span class="dot" style="background:var(--ink-muted)"></span>Overall SLA (all service types)</span><span class="sw"><span class="dot" style="background:var(--critical)"></span>1-hour urgent-response SLA</span>`;
+    legend.innerHTML = `<span class="sw"><span class="dot" style="background:var(--series-b)"></span>Overall SLA (all service types)</span><span class="sw"><span class="dot" style="background:var(--series-a)"></span>1-hour urgent-response SLA</span>`;
     document.getElementById('chart-sla').appendChild(legend);
     const note = document.createElement('div'); note.className='legend';
     note.innerHTML = `<span>East Valley's overall SLA rate looks fine — the gap only shows up on tight-window urgent jobs, driven by longer average travel distance.</span>`;
@@ -449,19 +705,19 @@ const DATA = {
       return d;
     }
     function areaFill(vals, colorVar){
-      const path = el('path',{d:pathFor(vals,true), fill:colorVar, opacity:0.14, stroke:'none'});
+      const path = el('path',{d:pathFor(vals,true), fill:colorVar, opacity:1, stroke:'none'});
       svg.appendChild(path);
     }
     function lineStroke(vals, colorVar){
       svg.appendChild(el('path',{d:pathFor(vals,false), fill:'none', stroke:colorVar, 'stroke-width':2}));
     }
-    areaFill(hvac,'var(--series-hvac)'); areaFill(elec,'var(--series-electrical)');
+    areaFill(hvac,'url(#bf-area-a)'); // series 2 (Electrical) takes no area fill (§5.7)
     lineStroke(hvac,'var(--series-hvac)'); lineStroke(elec,'var(--series-electrical)');
     // emphasize endpoints
     [hvac,elec].forEach((vals,idx)=>{
       const color = idx===0?'var(--series-hvac)':'var(--series-electrical)';
       const cx = scaleX(n-1), cy = scaleY(vals[n-1]);
-      svg.appendChild(el('circle',{cx,cy,r:3.5,fill:color}));
+      svg.appendChild(el('circle',{cx,cy,r:5.5,fill:color,stroke:'var(--green-deep)','stroke-width':3}));
     });
     // year tick labels (Jan of each year)
     months.forEach((mm,i)=>{
@@ -523,7 +779,7 @@ const DATA = {
         const lbl = el('text',{x:x+barW/2,y:y-6,class:'bar-label','text-anchor':'middle'}); lbl.textContent=fmtPct(v); svg.appendChild(lbl);
         const nm = el('text',{x:x+barW/2,y:h-padB+14,class:'axis-label','text-anchor':'middle'}); nm.textContent=r.SkillLevel.slice(0,4); svg.appendChild(nm);
         const hit = el('rect',{x,y:padTop,width:barW,height:h-padTop-padB,class:'hit'});
-        hit.addEventListener('mousemove', e=>showTip(e.clientX,e.clientY,`<b>${r.SkillLevel}</b><br>${g.title}: ${fmtPct(v)}<br>Completed jobs: ${r.Jobs.toLocaleString()}`));
+        hit.addEventListener('mousemove', e=>showTip(e.clientX,e.clientY,`<b>${r.SkillLevel}</b><br>${g.title}: ${fmtPct(v)}<br>Completed jobs: ${r.CompletedJobs.toLocaleString()}`));
         hit.addEventListener('mouseleave', hideTip);
         svg.appendChild(hit);
       });
@@ -586,3 +842,5 @@ const DATA = {
 
 })();
 </script>
+</body>
+</html>

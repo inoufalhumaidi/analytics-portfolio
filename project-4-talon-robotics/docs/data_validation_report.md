@@ -60,7 +60,7 @@ rather than silently publishing different numbers under the same headings.
 |---|---|---|
 | **Late churn** | Release Mechanism and Flight Control change in most builds after 61; everything else largely stabilises | Their verifications go stale in bulk — 23% and 32% ready against 59–83% elsewhere |
 | **Effort completes, evidence does not** | Work items close steadily to ~94% | The reported figure and the ship gate diverge by 42 points |
-| **Policy breaches** | Some Safety requirements covered only at Integration level; some verified by their own owner | 110 requirements "verified" by evidence that does not count |
+| **Policy breaches** | Some Safety requirements covered only at Integration level; some verified by their own owner | 113 requirements "verified" by evidence that does not count |
 | **Rig contention** | HIL and Field tests are far less likely to make the release-candidate regression | The *cause* of staleness, not a separate finding |
 | **RAID concentration** | Items on the churning subsystems stay open far more often | Exposure and overdue both cluster where the change is |
 | **Cohort effect** | Safety and Regulatory requirements demand hardware evidence | They are the worst-covered group, while the aggregate looks tolerable |
@@ -105,7 +105,7 @@ find it the way it would have to in real data.
 ### 4a. A function that took an as-of parameter and ignored it
 
 **Symptom:** `usp_ReadinessTrend` drew a **flat line**. `WorkItemCompletionPct` read 93.86% at
-every build from 46 to 88 — across twenty months of a programme that was demonstrably closing work
+every build from 46 to 88 — across ten months of a programme that was demonstrably closing work
 items throughout.
 
 **Cause:** `fn_ReadinessKPI` accepts `@AsOfDate` and used it for every metric except work items,
@@ -116,7 +116,8 @@ entitled to assume the whole answer respects it, and the one metric that ignored
 the entire comparison rests on.
 
 **Fix:** an item not yet opened does not exist; an item closed after the as-of date was still open
-at the as-of date. Completion now climbs 87.6% → 93.9% across the programme.
+at the as-of date. Completion now climbs from 87.6% at build 46 to 93.9% at
+build 88.
 
 **Regression cover:** `UAT-05` asserts completion at an early date is strictly lower than at the
 reporting date. Against the old code the two figures are equal and it fails.
@@ -240,7 +241,7 @@ before and after.
 | Navigation & Sensor Fusion | Mission | 33 | 24 | 72.73% | 17 |
 | Diagnostics & Logging | Support | 12 | 10 | 83.33% | 18 |
 
-The two Safety subsystems carry **39% of all must-ship requirements** and the most change. The
+The two most-changed subsystems, both Safety, carry **39% of all must-ship requirements**. The
 correlation is the finding: they are not behind on testing, they are still being designed.
 
 ### The schedule answer
@@ -336,13 +337,13 @@ the 272 airframe hours have no capacity in the data to divide by at all.
 ## 9. How to reproduce this report
 
 ```bash
-sqlcmd -S <server> -E -d master        -i sql/01_create_schema.sql
-sqlcmd -S <server> -E -d TalonDelivery -i sql/02_generate_synthetic_data.sql
-sqlcmd -S <server> -E -d TalonDelivery -i sql/03_core_views.sql
-sqlcmd -S <server> -E -d TalonDelivery -i sql/04_data_quality_checks.sql
-sqlcmd -S <server> -E -d TalonDelivery -i sql/05_kpi_views.sql
-sqlcmd -S <server> -E -d TalonDelivery -i sql/06_stored_procedures.sql
-sqlcmd -S <server> -E -d TalonDelivery -i sql/07_uat_test_cases.sql     # expect 25/25
+sqlcmd -S <server> -E -C -d master        -i sql/01_create_schema.sql
+sqlcmd -S <server> -E -C -d TalonDelivery -i sql/02_generate_synthetic_data.sql
+sqlcmd -S <server> -E -C -d TalonDelivery -i sql/03_core_views.sql
+sqlcmd -S <server> -E -C -d TalonDelivery -i sql/04_data_quality_checks.sql
+sqlcmd -S <server> -E -C -d TalonDelivery -i sql/05_kpi_views.sql
+sqlcmd -S <server> -E -C -d TalonDelivery -i sql/06_stored_procedures.sql
+sqlcmd -S <server> -E -C -d TalonDelivery -i sql/07_uat_test_cases.sql     # expect 25/25
 
 powershell erp_extracts/Export_Extracts.ps1
 powershell excel/Build_Workbook.ps1

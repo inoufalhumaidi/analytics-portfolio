@@ -50,12 +50,17 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "python"))
 import data_access  # noqa: E402
 
+import brand  # noqa: E402  the portfolio's BLUSHEDFOREST presentation layer, beside this file
+
 st.set_page_config(
     page_title="Meridian UAV - Fleet Maintenance Control",
     page_icon="=",
     layout="wide",
 )
+brand.apply_brand()
 
+# Status codes, not display colours: validate_app.py reads them from each card's
+# HTML, and brand.py draws each status in the palette (rose, olive, sage, ring).
 RED, AMBER, GREEN, GREY = "#c00000", "#bf8f00", "#548235", "#808080"
 
 # The board in the order the story reads -- the two answers, the work they imply,
@@ -85,11 +90,12 @@ def source_label() -> str:
 
 def metric_card(column, label: str, value: str, rag: str, sub: str = "") -> None:
     colour = RAG.get(rag, GREY)
+    # The bf-kpi wrapper is what brand.py styles; the card inside is unchanged.
     column.markdown(
-        f"""<div style="border-left:6px solid {colour};padding:0.4rem 0 0.4rem 0.9rem;margin-bottom:0.6rem">
+        f"""<div class="bf-kpi" data-rag="{rag}"><div style="border-left:6px solid {colour};padding:0.4rem 0 0.4rem 0.9rem;margin-bottom:0.6rem">
         <div style="font-size:0.78rem;color:#555;text-transform:uppercase;letter-spacing:0.04em">{label}</div>
         <div style="font-size:2.0rem;font-weight:700;color:{colour};line-height:1.1">{value}</div>
-        <div style="font-size:0.78rem;color:#666">{sub}</div></div>""",
+        <div style="font-size:0.78rem;color:#666">{sub}</div></div></div>""",
         unsafe_allow_html=True,
     )
 
@@ -191,19 +197,21 @@ elif page == "Where the gap is":
 
     c1, c2 = st.columns(2)
     c1.subheader("Stress accrued per flight hour")
-    c1.bar_chart(base.set_index("BaseCode")["StressRatio"], height=280)
+    c1.bar_chart(base.set_index("BaseCode")["StressRatio"], height=280, color=brand.PINK)
     c2.subheader("Compliance, both ways")
     c2.bar_chart(
         base.set_index("BaseCode")[["HourCompliancePct", "StressCompliancePct"]],
         height=280,
+        stack=False,             # two readings of the same parts, never a total
+        color=brand.series(["HourCompliancePct", "StressCompliancePct"], focal="StressCompliancePct"),
     )
 
     st.caption(
         "Highland and Port are not worse-run bases. They fly mountain and cargo work, "
         "which is what the multiplier is measuring. The Academy is the one worth "
         "pausing on: it flies the lightest payloads and the fewest hours in the fleet, "
-        "and circuit training produces so many landings that it wears its aircraft "
-        "harder than the cargo hub."
+        "and circuit training produces so many landings that its compliance gap is the "
+        "widest of the four, wider even than the cargo hub's (42.31 points against 41.76)."
     )
 
     st.subheader("Every fitted component")
@@ -211,7 +219,7 @@ elif page == "Where the gap is":
     c1, c2, c3 = st.columns(3)
     pick_base = c1.multiselect("Base", sorted(wear["BaseCode"].unique()))
     pick_comp = c2.multiselect("Component", sorted(wear["ComponentCode"].unique()))
-    only_hidden = c3.checkbox("Only past due on stress but not on hours", value=True)
+    only_hidden = c3.checkbox("Past due on stress, not on hours", value=True)
 
     view = wear.copy()
     if pick_base:
@@ -338,9 +346,9 @@ elif page == "Is the alarm useful?":
 
     st.subheader("The trade-off, across every threshold")
     st.markdown(
-        "Precision rises with the threshold and lead time falls with it, "
-        "**monotonically**. The conflict is structural, not a tuning mistake - "
-        "which is why the fix is not 'tune it better'."
+        "Precision broadly rises with the threshold and lead time only ever falls. "
+        "The conflict is structural: no single setting suits both components - "
+        "which is why the fix is one threshold per component, not a better single one."
     )
     for code in sorted(sweep["ComponentCode"].unique()):
         part = sweep[sweep["ComponentCode"] == code].set_index("VibThreshold")
@@ -348,6 +356,7 @@ elif page == "Is the alarm useful?":
         st.line_chart(
             part[["PrecisionPct", "RecallPct", "ActionableLeadTimePct"]],
             height=240,
+            color=brand.series(["PrecisionPct", "RecallPct", "ActionableLeadTimePct"], focal="ActionableLeadTimePct"),
         )
 
     st.subheader("What to change")
@@ -375,8 +384,22 @@ else:
     summary = (findings.groupby(["CheckCode", "CheckName", "Severity"])
                        .agg(Findings=("Detail", "size"),
                             AffectingToday=("AffectsCurrentWear", "sum"))
-                       .reset_index()
-                       .sort_values("CheckCode"))
+                       .reset_index())
+    # The extract holds findings, so a clean check has no row in it. The catalogue is in
+    # sql/04_data_quality_checks.sql; name the checks that ran and found nothing.
+    clean = [
+        ("DQ-06", "Overlapping installs on one position", "High"),
+        ("DQ-07", "Sortie flown after airframe retirement", "Medium"),
+        ("DQ-08", "Component fitted before airframe entered service", "Medium"),
+        ("DQ-09", "Sensor reading outside the physical envelope", "Medium"),
+        ("DQ-10", "Monitored component with no sensor coverage", "Medium"),
+        ("DQ-11", "Mission profile missing from the stress model", "High"),
+        ("DQ-12", "Active airframe with no recent flying", "Low"),
+    ]
+    found = set(summary["CheckCode"])
+    summary = pd.concat([summary, pd.DataFrame(
+        [(*c, 0, 0) for c in clean if c[0] not in found], columns=summary.columns)],
+        ignore_index=True).sort_values("CheckCode")
 
     st.markdown(
         "Twelve behavioural checks run. **Seven of them found nothing and are reported "

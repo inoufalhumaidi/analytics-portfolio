@@ -70,12 +70,17 @@ DATA DISCLOSURE
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import matplotlib
 
 matplotlib.use("Agg")  # no display in a build script
 import matplotlib.pyplot as plt
+from matplotlib import font_manager
+from matplotlib.colors import to_rgba
+from matplotlib.lines import Line2D
+from matplotlib.patches import FancyBboxPatch
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier
@@ -404,7 +409,7 @@ def main() -> None:
     print(f"  Median warning               {deployed['median_lead_time_flight_hours']:>6.2f} flight hours")
     print(f"  ACTIONABLE LEAD TIME         {deployed['actionable_lead_time_pct']:>6.2f}%")
 
-    best = variants["both"]["operating_point"]
+    best = variants["telemetry"]["operating_point"]
     if best:
         print(
             f"\n  The same sensor, read by a model instead of a fixed threshold: "
@@ -476,11 +481,138 @@ def main() -> None:
     print("=" * 78)
 
 
+# =============================================================================
+# Figure identity -- presentation only
+# =============================================================================
+# The figures wear the portfolio's design system (BLUSHEDFOREST), so they read
+# as one family with the case study, the app and the workbook. Each figure is a
+# "Forest island": an opaque green panel with a hairline cream edge, a cream
+# serif headline, sage mono labels, and dusty rose spent on the one mark the
+# figure is about. Nothing here touches a number. It is applied only inside
+# write_figures(), through rc_context, and nothing in the model reads it.
+
+BF = {  # the system's palette, and nothing outside it
+    "green_night": "#1a2e18", "green_deep": "#243a21", "green": "#2e4a2a",
+    "green_lite": "#3a5a36", "sage": "#c8d4b8", "olive": "#8a9a7c",
+    "cream": "#efe7d4", "cream_2": "#e6dcc4", "ink": "#1a1a17",
+    "pink": "#e89cb1", "pink_deep": "#d27e96",
+    # solid equivalents over green-night, where a colour takes no alpha
+    "panel": "#284225", "line": "#44593e", "line_strong": "#5c6d52",
+}
+
+# Data series in the system's fixed order: 1 focal, 2 comparison, 3, 4, 5 "other".
+SERIES = (BF["pink"], BF["cream"], BF["sage"], BF["pink_deep"], BF["olive"])
+
+FIGURE_DPI = 140
+
+# Mono labels are uppercase, but a unit fixed to a number keeps its case
+# ("18h", "3.40x"), and so does a sample size ("n=56").
+_KEEP_CASE = re.compile(r"\d[\d.,]*[a-z]+\b|\bn=")
+
+
+def _caps(text: str) -> str:
+    out, last = [], 0
+    for m in _KEEP_CASE.finditer(text):
+        out += [text[last:m.start()].upper(), m.group()]
+        last = m.end()
+    return "".join(out) + text[last:].upper()
+
+
+def _font_stack(*families: str) -> list[str]:
+    """The design system's stack, minus what this machine lacks, so matplotlib
+    never warns. The last entry ships with matplotlib and always exists."""
+    have = {f.name for f in font_manager.fontManager.ttflist}
+    return [f for f in families if f in have] or [families[-1]]
+
+
+def _figure_rc() -> dict:
+    return {
+        # Serif talks (headlines), mono navigates (labels, ticks, legends).
+        "font.family": "serif",
+        "font.serif": _font_stack("Source Serif 4", "Source Serif Pro", "Georgia", "DejaVu Serif"),
+        "font.monospace": _font_stack("JetBrains Mono", "Consolas", "Menlo", "DejaVu Sans Mono"),
+        "text.color": BF["cream"],
+        "figure.facecolor": "none", "savefig.facecolor": "none", "axes.facecolor": "none",
+        "figure.titlesize": 13, "figure.titleweight": "normal",
+        "axes.titlesize": 13, "axes.titlecolor": BF["cream"], "axes.titlelocation": "left",
+        "axes.titlepad": 14,
+        "axes.labelsize": 8.5, "axes.labelcolor": BF["sage"], "axes.labelpad": 9,
+        # A baseline and horizontal hairlines; no box, no vertical gridlines.
+        "axes.edgecolor": BF["line_strong"], "axes.linewidth": 0.8,
+        "axes.spines.top": False, "axes.spines.right": False, "axes.spines.left": False,
+        "axes.grid": True, "axes.grid.axis": "y", "axes.axisbelow": True,
+        "grid.color": BF["line"], "grid.linewidth": 0.6, "grid.alpha": 1.0,
+        "xtick.color": BF["line_strong"], "ytick.color": BF["line_strong"],
+        "xtick.labelcolor": BF["sage"], "ytick.labelcolor": BF["sage"],
+        "xtick.labelsize": 8.5, "ytick.labelsize": 8.5,
+        "xtick.major.size": 3, "ytick.major.size": 0,
+        "xtick.major.pad": 5, "ytick.major.pad": 6,
+        "legend.frameon": False, "legend.labelcolor": BF["sage"],
+        "lines.solid_capstyle": "round",
+    }
+
+
+_MONO = {"fontfamily": "monospace", "fontsize": 8}
+
+
+def _label_axes(ax, xlabel: str, ylabel: str) -> None:
+    ax.set_xlabel(_caps(xlabel), fontfamily="monospace")
+    ax.set_ylabel(_caps(ylabel), fontfamily="monospace")
+    ax.tick_params(labelfontfamily="monospace")
+
+
+def _legend(ax, **kwargs) -> None:
+    legend = ax.legend(prop={"family": "monospace", "size": 8.5}, **kwargs)
+    for text in legend.get_texts():
+        text.set_text(_caps(text.get_text()))
+
+
+def _save_island(fig, path: Path, suptitle=None) -> None:
+    """Lay the figure out, set it on a Forest island, and write it.
+
+    The island is an opaque panel (surface-panel-solid) with an 8px-radius
+    corner, a 1px cream edge at 14% and a 1px cream inner highlight at 7% along
+    the top. The corners outside it are transparent, so the PNG sits as a card
+    on an ivory page or a forest one.
+    """
+    pad = 2.4  # in font sizes: the island's padding
+    fig.tight_layout(pad=pad)
+    w, h = fig.get_size_inches()
+    if suptitle is not None:
+        # Aligned with the plots, and inset from the top by the same padding as
+        # an axes title, so all three headlines sit alike.
+        suptitle.set_x(min(ax.get_position().x0 for ax in fig.axes))
+        suptitle.set_y(1 - pad * plt.rcParams["font.size"] / 72 / h)
+    # The system's sizes are CSS pixels, 1/96 inch, so they scale with the figure.
+    edge_pt = 72 / 96                  # the 1px edge
+    inset = edge_pt / 72 / 2           # keep the whole stroke inside the PNG
+    radius = 8 / 96                    # the 8px panel radius, in inches
+    fig.add_artist(FancyBboxPatch(
+        (inset, inset), w - 2 * inset, h - 2 * inset,
+        boxstyle=f"round,pad=0,rounding_size={radius}", transform=fig.dpi_scale_trans,
+        facecolor=BF["panel"], edgecolor=to_rgba(BF["cream"], 0.14),
+        linewidth=edge_pt, zorder=-10,
+    ))
+    top = h - 3 * inset
+    fig.add_artist(Line2D(
+        [radius, w - radius], [top, top], transform=fig.dpi_scale_trans,
+        color=to_rgba(BF["cream"], 0.07), linewidth=edge_pt, zorder=-9,
+    ))
+    fig.savefig(path, dpi=FIGURE_DPI)
+
+
 def write_figures(readings: pd.DataFrame, variants: dict,
                   test_lives: pd.DataFrame, deployed: dict) -> None:
     """Three figures, each making one point."""
+    with plt.rc_context(_figure_rc()):
+        _draw_figures(readings, variants, test_lives, deployed)
 
+
+def _draw_figures(readings: pd.DataFrame, variants: dict,
+                  test_lives: pd.DataFrame, deployed: dict) -> None:
     # --- 1. why one threshold cannot serve two components --------------------
+    # The traces are texture, in cream; the rose mark is the part lead time,
+    # because the figure is about which side of it the threshold is crossed.
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.6))
     for ax, code in zip(axes, ["ROTOR-ASSY", "MOTOR-ESC"]):
         part = readings[(readings["ComponentCode"] == code)
@@ -488,50 +620,58 @@ def write_figures(readings: pd.DataFrame, variants: dict,
         for serial in part["ComponentSerial"].drop_duplicates().head(40):
             one = part[part["ComponentSerial"] == serial].sort_values("SortieSeq")
             ax.plot(-one["FlightHoursToRemoval"], one["VibVsBaseline"],
-                    alpha=0.22, linewidth=0.8, color="#1f4e79")
+                    alpha=0.22, linewidth=0.8, color=BF["cream"])
         need = float(part["LeadTimeRequired"].iloc[0])
-        ax.axhline(3.40, color="#7f7f7f", linestyle=":", linewidth=1.2)
-        ax.axvline(-need, color="#c00000", linestyle="--", linewidth=1.5)
-        ax.text(-need, ax.get_ylim()[1] * 0.96, f"  {need:.0f}h to get the part",
-                color="#c00000", fontsize=8, va="top")
-        ax.text(-155, 3.55, "deployed threshold 3.40x", color="#7f7f7f", fontsize=8)
-        ax.set_title(f"{code}")
-        ax.set_xlabel("flight hours until removal  (0 = failure)")
-        ax.set_ylabel("vibration / own baseline")
+        ax.axhline(3.40, color=BF["olive"], linestyle=":", linewidth=1.2)
+        ax.axvline(-need, color=BF["pink"], linestyle="--", linewidth=1.5)
+        # Left of the line, so the label stays inside the plot it belongs to.
+        ax.annotate(_caps(f"{need:.0f}h to get the part"), (-need, ax.get_ylim()[1] * 0.96),
+                    xytext=(-6, 0), textcoords="offset points", ha="right", va="top",
+                    color=BF["cream"], **_MONO)
+        ax.text(-155, 3.55, _caps("deployed threshold 3.40x"), color=BF["sage"], **_MONO)
+        ax.set_title(f"{code}", fontfamily="monospace", fontsize=9, color=BF["sage"], pad=10)
+        _label_axes(ax, "flight hours until removal  (0 = failure)", "vibration / own baseline")
         ax.set_xlim(-160, 2)
-        ax.grid(alpha=0.25)
-    fig.suptitle(
+    headline = fig.suptitle(
         "One threshold, two degradation shapes. The rotor crosses 3.40x with hours to spare;\n"
         "the motor controller crosses it inside the time it takes to obtain the part.",
-        fontsize=10,
+        ha="left", linespacing=1.08,
     )
-    fig.tight_layout()
-    fig.savefig(OUT / "fig_degradation_curves.png", dpi=140)
+    _save_island(fig, OUT / "fig_degradation_curves.png", suptitle=headline)
     plt.close(fig)
 
     # --- 2. the trade-off, per feature set -----------------------------------
+    # The deployed alarm is the focal mark (rose). The curves it is compared
+    # with follow the series order: the same sensor read by a model (2, cream),
+    # both feature sets (3, sage), and exposure alone as "other" (5, olive) --
+    # pink-deep would put a second rose mark beside the one that matters.
+    # Cream and sage are close on green, so marker shape separates them too.
     fig, ax = plt.subplots(figsize=(9.5, 5))
-    colours = {"telemetry": "#1f4e79", "exposure": "#7f7f7f", "both": "#c00000"}
+    colours = {"telemetry": SERIES[1], "both": SERIES[2], "exposure": SERIES[4]}
+    markers = {"telemetry": "o", "both": "s", "exposure": "D"}
     for name, v in variants.items():
         usable = v["sweep"].dropna(subset=["precision_pct", "actionable_lead_time_pct"])
         ax.plot(usable["precision_pct"], usable["actionable_lead_time_pct"],
-                marker="o", markersize=3.5, label=f"model: {name}", color=colours[name])
+                marker=markers[name], markersize=3.5, linewidth=1.5, label=f"model: {name}",
+                color=colours[name])
     ax.scatter([deployed["precision_pct"]], [deployed["actionable_lead_time_pct"]],
-               marker="X", s=170, color="#000000", zorder=5,
-               label="deployed fixed threshold 3.40x")
-    ax.axhline(70, color="#c00000", linestyle=":", linewidth=1)
-    ax.axvline(75, color="#1f4e79", linestyle=":", linewidth=1)
-    ax.text(76, 72, "both targets met, above and right", fontsize=8, color="#555")
-    ax.set_xlabel("precision %")
-    ax.set_ylabel("actionable lead time %")
+               marker="X", s=170, color=BF["pink"], edgecolors=BF["green_deep"],
+               linewidths=1.2, zorder=5, label="deployed fixed threshold 3.40x")
+    ax.axhline(70, color=BF["olive"], linestyle=":", linewidth=1.1)
+    ax.axvline(75, color=BF["olive"], linestyle=":", linewidth=1.1)
+    # In the corner of the quadrant it names, clear of the telemetry curve,
+    # which crosses the 70% line at about 86% precision.
+    ax.text(0.985, 71.5, _caps("both targets met,\nabove and right"), ha="right", va="bottom",
+            transform=ax.get_yaxis_transform(), color=BF["sage"], linespacing=1.1,
+            bbox=dict(facecolor=BF["panel"], edgecolor="none", pad=2), **_MONO)
+    _label_axes(ax, "precision %", "actionable lead time %")
     ax.set_title(
         "Accuracy and usefulness are different axes.\n"
-        "The deployed alarm sits far below curves reachable from the same sensor."
+        "The deployed alarm sits far below curves reachable from the same sensor.",
+        linespacing=1.08,
     )
-    ax.legend(loc="lower left")
-    ax.grid(alpha=0.25)
-    fig.tight_layout()
-    fig.savefig(OUT / "fig_precision_vs_leadtime.png", dpi=140)
+    _legend(ax, loc="lower center")
+    _save_island(fig, OUT / "fig_precision_vs_leadtime.png")
     plt.close(fig)
 
     # --- 3. where the warnings land relative to the part lead time -----------
@@ -542,27 +682,36 @@ def write_figures(readings: pd.DataFrame, variants: dict,
                   .groupby("ComponentSerial", as_index=False).first())
     caught = first[first["IsFailureInstall"].astype(int) == 1]
 
+    # Series 1 (rose) is a solid bar; series 2 (cream) is drawn over it as an
+    # outline, so the overlap reads as two shapes rather than a blend of two
+    # colours.
+    hist_style = {
+        "ROTOR-ASSY": {"color": SERIES[0], "alpha": 0.9,
+                       "edgecolor": BF["panel"], "linewidth": 0.8},
+        "MOTOR-ESC": {"histtype": "step", "color": SERIES[1], "linewidth": 1.3},
+    }
     fig, ax = plt.subplots(figsize=(9.5, 5))
-    for code, colour in [("ROTOR-ASSY", "#1f4e79"), ("MOTOR-ESC", "#ed7d31")]:
+    for code, colour in [("ROTOR-ASSY", SERIES[0]), ("MOTOR-ESC", SERIES[1])]:
         part = caught[caught["ComponentCode"] == code]
         if part.empty:
             continue
-        ax.hist(part["FlightHoursToRemoval"], bins=np.arange(0, 130, 5), alpha=0.6,
-                label=f"{code} (n={len(part)})", color=colour)
+        ax.hist(part["FlightHoursToRemoval"], bins=np.arange(0, 130, 5),
+                label=f"{code} (n={len(part)})", **hist_style[code])
         need = float(part["LeadTimeRequired"].iloc[0])
         ax.axvline(need, color=colour, linestyle="--", linewidth=1.6)
-        ax.text(need, ax.get_ylim()[1] * 0.9, f" {code} needs {need:.0f}h",
-                fontsize=8, color=colour)
-    ax.set_xlabel("flight hours of warning given")
-    ax.set_ylabel("failures caught")
+        # Set along its own line: the two lines are six hours apart, so labels
+        # set across the plot would run into each other.
+        ax.annotate(_caps(f"{code} needs {need:.0f}h"), (need, ax.get_ylim()[1] * 0.98),
+                    xytext=(4, 0), textcoords="offset points", rotation=90,
+                    ha="left", va="top", color=BF["sage"], **_MONO)
+    _label_axes(ax, "flight hours of warning given", "failures caught")
     ax.set_title(
-        "Every bar left of a component's dashed line is a correct prediction\n"
-        "that arrived too late to obtain the part."
+        "With both feature sets, every caught failure lands to the right of\n"
+        "its component's dashed line: in time to obtain the part.",
+        linespacing=1.08,
     )
-    ax.legend()
-    ax.grid(alpha=0.25)
-    fig.tight_layout()
-    fig.savefig(OUT / "fig_lead_time_distribution.png", dpi=140)
+    _legend(ax)
+    _save_island(fig, OUT / "fig_lead_time_distribution.png")
     plt.close(fig)
 
 

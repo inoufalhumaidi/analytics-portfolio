@@ -39,7 +39,7 @@ and 100` holds under every transformation that preserves it, including the bug i
 | ID | Requirement | Implemented in | Verified by |
 |---|---|---|---|
 | **MD-01** | Wear is measured in stress-weighted duty cycles, not flight hours | `Ref_StressModel`, `vw_SortieStress` | UAT-05 asserts the three stress terms sum to the total on **every** row |
-| **MD-02** | The stress model is contestable reference data, not logic buried in a query | `Ref_StressModel` with `SourceNote` per row | Exported as `ref_stress_model.csv` and shown on the Power BI / Streamlit reference screens |
+| **MD-02** | The stress model is contestable reference data, not logic buried in a query | `Ref_StressModel` with `SourceNote` per row | Exported as `ref_stress_model.csv` and loaded into the workbook's stress-model data sheet |
 | **MD-03** | Accrued component life is a dated fact computed in a window, never an attribute stored on the row | `fn_ComponentWear`, `vw_ComponentLifeHistory` | UAT-08 reconciles against a second computation straight off `Fact_Sortie` |
 | **MD-04** | A sortie belongs to the component that was fitted for it, not to its replacement | `EffectiveStartDate` in `fn_ComponentWear` and `vw_ComponentLifeHistory` | UAT-31; creation gate 53025 |
 | **MD-05** | Fleet membership is a date question, never a current-status attribute | `IsInFleetAsOf` in `fn_ComponentWear` and `fn_AirframeStress` | UAT-29 asserts fleet size differs between dates; UAT-30 asserts the *denominator* moves |
@@ -71,7 +71,7 @@ and 100` holds under every transformation that preserves it, including the bug i
 | **PQ-04** | One alert per component, at first firing — not one per reading | `FirstAlert` CTE; `evaluate_alerts` in Python | Reconciliation between the two implementations |
 | **PQ-05** | Only completed lives are scored; a still-fitted component has not had the chance to fail | `Completed` CTE filters on `RemovalReason` | UAT-33; Python prints the dropped count |
 | **PQ-06** | A component with no telemetry counts as a miss, not as an absence | Population built from lives, not readings | The pandas/T-SQL reconciliation, which caught this exact error |
-| **PQ-07** | The precision/lead-time trade-off is monotonic in the threshold | — | UAT-20 asserts it across five threshold steps |
+| **PQ-07** | Precision broadly rises with the threshold and actionable lead time never does | — | UAT-20 asserts it across five threshold steps |
 | **PQ-08** | Every target in `Ref_FleetTargets` is evaluated by something | `fn_FleetKPI` + `fn_PredictionKPI` | UAT-34; creation gate 53048 |
 | **PQ-09** | The model is split by component **and** by time, never by row | `split_by_component_and_time` | Asserted in code: a serial in both splits raises |
 | **PQ-10** | No feature may know how the story ended | `LEAKING_COLUMNS` | Asserted at run time, not trusted |
@@ -117,13 +117,13 @@ and 100` holds under every transformation that preserves it, including the bug i
 | **DL-05** | The Streamlit app contains no analytical logic | `streamlit/app.py` | The two controls re-cut and re-read; they do not re-define |
 | **DL-06** | The Python model reproduces without a database | `data_access.py` SQL → CSV fallback, announced; both sources run the same rounded `sensor_features` query, the extract carries every column the model filters on, and the model fixes its own row order | Falls back, prints which source it used, passes its pandas/T-SQL reconciliation, and writes byte-identical outputs from either source |
 | **DL-07** | Every extract is verified by reading it back | `Export_Extracts.ps1` | Re-reads each CSV and decompresses the archive |
-| **DL-08** | No confidential data, and no production-system claim | Disclosure in every script header, the workbook, the app and every document | — |
+| **DL-08** | No confidential data, and no production-system claim | Disclosure in every script header, the workbook, the app and every document | Manual review |
 
 ---
 
 ## Coverage summary
 
-| Group | Requirements | Traced to a test that can fail |
+| Group | Requirements | Traced to a check |
 |---|---:|---:|
 | A. The business question | 7 | 7 |
 | B. Modelling decisions | 9 | 9 |
@@ -134,7 +134,8 @@ and 100` holds under every transformation that preserves it, including the bug i
 | G. Deliverables | 8 | 8 |
 | **Total** | **52** | **52** |
 
-**What this table does not claim.** Every requirement has a test that *can* fail. It does not follow
+**What this table does not claim.** Most requirements are traced to a check that *can* fail;
+MD-02, AO-03, DQ-R2, DL-05 and DL-08 rest on review or visible output instead. It does not follow
 that the tests are sufficient — six of the twelve data-quality checks have never fired on any data,
 and a check that has never fired is a check nobody has tested. That gap is recorded in
 [data_validation_report.md](data_validation_report.md) §6 rather than papered over here.

@@ -15,17 +15,17 @@ Lumen Optics Manufacturing builds fibre-coupled laser modules. It buys around **
 of direct materials — laser diodes, photodetectors, optical fibre, lens assemblies, coatings,
 precision mounts, connectors and thermal control — from 36 suppliers across 140 part numbers.
 
-Procurement reports purchase price variance monthly. It has been green all year: **−0.19%**,
-meaning Lumen pays slightly *less* than its contracts require. Every category manager is hitting
+Procurement reports purchase price variance monthly. It has been green since May and ended the year at
+**−0.19%**, meaning Lumen pays slightly *less* than its contracts require. Every category manager is hitting
 their number.
 
-Material cost per module has risen anyway. Nobody can say why.
+Material cost per module has barely fallen anyway, in categories where market prices drop every year. Nobody can say why.
 
 ### The question
 
 > **Our purchase prices are flat or falling and every variance report is green — so why is
-> material cost per accepted unit rising, and which supplier–part combinations should sourcing
-> renegotiate first?**
+> material cost per accepted unit not falling with the market, and which supplier–part
+> combinations should sourcing renegotiate first?**
 
 ---
 
@@ -47,7 +47,7 @@ actually showed up in the prices paid.
 
 | | |
 |---|---:|
-| Expected erosion, spend-weighted across the book | benchmark |
+| Expected erosion, spend-weighted across the 185 pairs assessed | 5.31% a year |
 | **Erosion actually captured** | **29.50%** |
 | Target | 80.00% |
 | **Annual value of the gap** | **$4,047,609** |
@@ -325,14 +325,18 @@ implementation gets broken to satisfy a bad assertion.
 ## 9. How to verify any figure in this study
 
 ```bash
-sqlcmd -S <server> -E -d master     -i sql/01_create_schema.sql
-sqlcmd -S <server> -E -d master     -i sql/02_generate_synthetic_data.sql
-sqlcmd -S <server> -E -d LumenSpend -i sql/03_core_views.sql
-sqlcmd -S <server> -E -d LumenSpend -i sql/04_data_quality_checks.sql
-sqlcmd -S <server> -E -d LumenSpend -i sql/05_kpi_views.sql
-sqlcmd -S <server> -E -d LumenSpend -i sql/06_stored_procedures.sql
-sqlcmd -S <server> -E -d LumenSpend -i sql/07_uat_test_cases.sql     # 21 cases
+sqlcmd -S <server> -E -C -d master     -i sql/01_create_schema.sql
+sqlcmd -S <server> -E -C -d master     -i sql/02_generate_synthetic_data.sql
+sqlcmd -S <server> -E -C -d LumenSpend -i sql/03_core_views.sql
+sqlcmd -S <server> -E -C -d LumenSpend -i sql/04_data_quality_checks.sql
+sqlcmd -S <server> -E -C -d LumenSpend -i sql/05_kpi_views.sql
+sqlcmd -S <server> -E -C -d LumenSpend -i sql/06_stored_procedures.sql
+sqlcmd -S <server> -E -C -d LumenSpend -i sql/07_uat_test_cases.sql     # 21 cases
+```
 
+Then, in a query window connected to `LumenSpend`:
+
+```sql
 EXEC dbo.usp_SpendScorecard        @AsOf = '2025-12-31';
 EXEC dbo.usp_RenegotiationQueue    @AsOf = '2025-12-31', @ThisQuarterOnly = 1;
 EXEC dbo.usp_PriceErosionDetail    @AsOf = '2025-12-31', @MinOpportunity = 50000;
@@ -340,7 +344,9 @@ EXEC dbo.usp_VendorScorecard       @AsOf = '2025-12-31';
 EXEC dbo.usp_CategorySummary       @AsOf = '2025-12-31', @GroupBy = 'Category';
 EXEC dbo.usp_PartPriceHistory      @PartNumber = 'LOM-0072';
 EXEC dbo.usp_RunDataQualityChecks;
+```
 
+```bash
 powershell erp_extracts/Export_Extracts.ps1
 powershell excel/Build_Workbook.ps1
 powershell excel/Validate_Workbook.ps1                               # 14 checks
@@ -358,13 +364,13 @@ dataset byte for byte, and UAT-20 asserts the fingerprints.
 | **Erosion capture** | **29.50%** | 80.00 | 60.00 | **Red** |
 | **Maverick spend** | **27.09%** | 5.00 | 12.00 | **Red** |
 | Purchase price variance | −0.19% | 0.00 | 2.00 | Green |
-| Acceptance rate | 99.11% | 98.00 | 95.00 | Green\* |
+| Acceptance rate | 99.11% | 98.00 | 95.00 | Green† |
 | On-time delivery | 80.62% | 95.00 | 90.00 | **Red** |
 | Expedite spend | 0.23% | 1.00 | 3.00 | Green |
 | Single-source spend | 27.17% | 20.00 | 35.00 | Amber |
 | Top-5 vendor share | 27.20% | 50.00 | 70.00 | Green |
 
-\* Green at portfolio level only. VEN-004 on Laser Diode reads 91.4%.
+† Green at portfolio level only. VEN-004 on Laser Diode reads 91.4%.
 
 | | |
 |---|---:|

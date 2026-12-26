@@ -52,6 +52,8 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+import brand  # the portfolio's BLUSHEDFOREST presentation layer, beside this file
+
 EXTRACTS = Path(__file__).resolve().parent.parent / "erp_extracts"
 
 st.set_page_config(
@@ -59,7 +61,10 @@ st.set_page_config(
     page_icon="=",
     layout="wide",
 )
+brand.apply_brand()
 
+# Status codes, not display colours: validate_app.py reads them from each card's
+# HTML, and brand.py draws each status in the palette (rose, olive, sage, ring).
 RED, AMBER, GREEN, GREY = "#c00000", "#bf8f00", "#548235", "#808080"
 RAG = {"Red": RED, "Amber": AMBER, "Green": GREEN, "Grey": GREY}
 
@@ -85,11 +90,12 @@ def load_all() -> dict[str, pd.DataFrame]:
 
 def metric_card(column, label: str, value: str, rag: str, sub: str = "") -> None:
     colour = RAG.get(rag, GREY)
+    # The bf-kpi wrapper is what brand.py styles; the card inside is unchanged.
     column.markdown(
-        f"""<div style="border-left:6px solid {colour};padding:0.4rem 0 0.4rem 0.9rem;margin-bottom:0.6rem">
+        f"""<div class="bf-kpi" data-rag="{rag}"><div style="border-left:6px solid {colour};padding:0.4rem 0 0.4rem 0.9rem;margin-bottom:0.6rem">
         <div style="font-size:0.78rem;color:#555;text-transform:uppercase;letter-spacing:0.04em">{label}</div>
         <div style="font-size:2.0rem;font-weight:700;color:{colour};line-height:1.1">{value}</div>
-        <div style="font-size:0.78rem;color:#666">{sub}</div></div>""",
+        <div style="font-size:0.78rem;color:#666">{sub}</div></div></div>""",
         unsafe_allow_html=True,
     )
 
@@ -127,8 +133,9 @@ st.sidebar.caption("Receivables control")
 st.sidebar.markdown(f"**Reporting date** {as_of}")
 st.sidebar.caption("Source: committed CSV extracts (erp_extracts/), exported from SQL Server")
 st.sidebar.caption(
-    "Card borders: a scorecard metric at the reporting date carries the red/amber/green "
-    "status the case study publishes; on every other card the colour is emphasis, not status."
+    "Card colours: a scorecard metric at the reporting date carries the status the case study "
+    "publishes, with rose for red, cream for amber and sage for green. On every other card the "
+    "colour is emphasis, not status."
 )
 st.sidebar.markdown("---")
 st.sidebar.caption(
@@ -190,7 +197,7 @@ if page == SCREENS[0]:
         "DSO_Countback": "DSO (countback)",
         "BPDSO_Countback": "Granted: Best Possible DSO",
         "AvgDaysDelinquent": "Taken: average days delinquent",
-    }), height=300)
+    }), height=300, color=brand.series(3))
 
     st.subheader(f"The bridge at {as_of}, on classic DSO")
     st.markdown(
@@ -251,7 +258,8 @@ elif page == SCREENS[1]:
     sold["Trailing twelve months (the floor)"] = trailing["WeightedAvgTermsDays"]
     sold["DSO target"] = float(dso_t["TargetValue"])
     st.caption("Dollar-weighted terms sold, against the DSO target")
-    st.line_chart(sold, height=260)
+    st.line_chart(sold, height=260,
+                  color=brand.series(sold.columns, focal="Trailing twelve months (the floor)"))
     st.caption(
         f"The floor is the trailing twelve-month figure ({wat:.2f} at {as_of}), not any single "
         "month: single months vary, and some sold shorter terms than the target. Before "
@@ -289,7 +297,8 @@ elif page == SCREENS[1]:
     )
     ends = window.iloc[[0, -1]][["YearMonth", "CEI_Book", "CEI_Cash", "PaperCollectionsGap", "WriteOffs"]]
     st.dataframe(ends, width="stretch", hide_index=True)
-    st.line_chart(window.set_index("YearMonth")[["CEI_Book", "CEI_Cash"]], height=240)
+    st.line_chart(window.set_index("YearMonth")[["CEI_Book", "CEI_Cash"]], height=240,
+                  color=brand.series(["CEI_Book", "CEI_Cash"], focal="CEI_Cash"))
 
     st.subheader("The scorecard, as the extracts carry it")
     board = [("DSO", k1["DSO_Countback"]), ("AvgDaysDelinquent", k1["AvgDaysDelinquent"]),
@@ -534,7 +543,7 @@ else:
     # a date index gives the chart a time axis; twelve-plus text labels get truncated
     by_region = lag.pivot(index="YearMonth", columns="Region", values="BillingLagDays")
     by_region.index = pd.to_datetime(by_region.index + "-01")
-    st.line_chart(by_region, height=260)
+    st.line_chart(by_region, height=260, color=brand.series(by_region.columns, focal="Southeast"))
     st.caption(
         "Four regions sit flat; one site drifts. Billing lag is, with cash application "
         "(screen 4), one of the two parts of the cash cycle Vantage can shorten without a "

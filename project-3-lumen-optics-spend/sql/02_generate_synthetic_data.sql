@@ -39,7 +39,7 @@ DELIBERATE BEHAVIOUR PLANTED HERE
         most expensive supplier per ACCEPTED unit.
     P3  Maverick spend -- lines placed with no agreement in force, concentrated
         in one buying team and in expedited situations.
-    P4  Expedite creep -- expedite fees rising through 2025 on long-lead parts.
+    P4  Expedite creep -- expedite fees rising through 2025 across the book.
     P5  Single-source concentration -- critical parts with one qualified
         supplier and long requalification, where the opportunity is largest and
         the leverage is smallest.

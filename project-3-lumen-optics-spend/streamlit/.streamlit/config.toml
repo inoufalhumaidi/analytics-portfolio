@@ -1,0 +1,73 @@
+# BLUSHEDFOREST theme for the four Streamlit apps (dashboard on dark green).
+#
+# Streamlit 1.64 reads config.toml from three places, later ones winning:
+# ~/.streamlit/, $CWD/.streamlit/ and <folder of app.py>/.streamlit/. Community
+# Cloud runs from the repository root, so this file themes the deployed apps; an
+# identical copy sits in each project's streamlit/.streamlit/ so the documented
+# local run (`streamlit run streamlit/app.py` from the project folder) gets it too.
+#
+# This file sets what CSS cannot reach (the data grid and chart canvases, widget
+# defaults, the font links). brand.py, beside each app.py, injects the rest
+# (atmosphere, glass, type roles) and holds the identity even without this file.
+#
+# Only the palette's eleven values, the system's solid helpers (#284225 panel,
+# #44593e line, #5c6d52 line-strong) and alphas of the palette. No white, no black.
+
+[theme]
+base = "dark"
+primaryColor = "#e89cb1"                # pink: the one accent
+backgroundColor = "#243a21"             # green-deep: base of Forest glass; grid cells
+secondaryBackgroundColor = "#284225"    # surface-panel-solid: inputs, code, menus
+textColor = "#efe7d4"                   # cream: primary text on Forest
+linkColor = "#efe7d4"
+linkUnderline = true
+codeTextColor = "#efe7d4"
+codeBackgroundColor = "#284225"
+borderColor = "#5c6d52"                 # line-strong (solid): control borders
+dataframeBorderColor = "#44593e"        # line (solid): grid rules
+dataframeHeaderBackgroundColor = "#1a2e18"
+showWidgetBorder = true
+showSidebarBorder = true
+baseRadius = "6px"                      # radius-control; panels are 8px in brand.py
+buttonRadius = "6px"
+
+# Serif for reading, mono for labels and code. Fallbacks sit
+# before the colon; the URL after it is the Google Fonts sheet for that family.
+font = "'Source Serif 4', 'Source Serif Pro', Georgia, serif:https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap"
+headingFont = "'Source Serif 4', 'Source Serif Pro', Georgia, serif:https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap"
+codeFont = "'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace:https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap"
+codeFontWeight = 500
+
+# Data series order: pink, cream, sage, pink-deep, olive.
+chartCategoricalColors = ["#e89cb1", "#efe7d4", "#c8d4b8", "#d27e96", "#8a9a7c"]
+chartSequentialColors = ["#243a21", "#2e4a2a", "#3a5a36", "#5c6d52", "#8a9a7c", "#c8d4b8", "#e6dcc4", "#efe7d4", "#e89cb1", "#d27e96"]
+chartDivergingColors = ["#d27e96", "#e89cb1", "#e6dcc4", "#efe7d4", "#c8d4b8", "#8a9a7c", "#5c6d52", "#3a5a36", "#2e4a2a", "#243a21"]
+
+# Streamlit's named colours (alerts, colored text, badges) mapped onto the
+# palette: red -> pink, orange/yellow -> cream-2, green -> sage, gray -> olive,
+# blue -> cream, violet -> pink-deep. Backgrounds are low alphas of the same.
+redColor = "#e89cb1"
+orangeColor = "#e6dcc4"
+yellowColor = "#e6dcc4"
+blueColor = "#efe7d4"
+greenColor = "#c8d4b8"
+violetColor = "#d27e96"
+grayColor = "#8a9a7c"
+redBackgroundColor = "rgba(232, 156, 177, 0.14)"
+orangeBackgroundColor = "rgba(230, 220, 196, 0.10)"
+yellowBackgroundColor = "rgba(230, 220, 196, 0.10)"
+blueBackgroundColor = "rgba(239, 231, 212, 0.06)"
+greenBackgroundColor = "rgba(200, 212, 184, 0.10)"
+violetBackgroundColor = "rgba(210, 126, 150, 0.14)"
+grayBackgroundColor = "rgba(138, 154, 124, 0.14)"
+redTextColor = "#efe7d4"
+orangeTextColor = "#e6dcc4"
+yellowTextColor = "#e6dcc4"
+blueTextColor = "#efe7d4"
+greenTextColor = "#c8d4b8"
+violetTextColor = "#efe7d4"
+grayTextColor = "#c8d4b8"
+
+[theme.sidebar]
+backgroundColor = "#1a2e18"             # green-night, under brand.py's sidebar glass
+secondaryBackgroundColor = "#243a21"

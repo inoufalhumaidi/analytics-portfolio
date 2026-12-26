@@ -59,11 +59,12 @@ project-2-vantage-receivables/
 │   └── 08_uat_test_cases.sql         25 acceptance tests; raises and stops on failure
 ├── erp_extracts/                     11 CSVs (4,279 rows) + the scripts that write and check them
 ├── excel/
-│   ├── Build_Workbook.ps1            builds the workbook from the extracts
+│   ├── Build_Workbook.ps1            builds the workbook from the extracts (same content, plainer styling)
 │   ├── Validate_Workbook.ps1         opens it, recalculates, reads the values back
 │   └── Vantage_AR_Control.xlsx       the operational control
 ├── streamlit/
 │   ├── app.py                        the web demo: five screens, each ending in a decision
+│   ├── brand.py                      the shared look of the four apps (presentation only)
 │   ├── validate_app.py               runs every screen and checks every figure it shows
 │   └── requirements.txt              what the web demo installs (pinned)
 ├── docs/
@@ -197,15 +198,15 @@ Full write-ups in [docs/data_validation_report.md](docs/data_validation_report.m
 ## Running it
 
 ```bash
-sqlcmd -S <server> -E -d master    -i sql/01_create_schema.sql
-sqlcmd -S <server> -E -d master    -i sql/02_generate_synthetic_data.sql
-sqlcmd -S <server> -E -d VantageAR -i sql/03_core_views.sql
-sqlcmd -S <server> -E -d VantageAR -i sql/04_data_quality_checks.sql
-sqlcmd -S <server> -E -d VantageAR -Q "EXEC dbo.usp_RunDataQualityChecks"   # EXPECTED TO FAIL
-sqlcmd -S <server> -E -d VantageAR -i sql/05_kpi_views.sql
-sqlcmd -S <server> -E -d VantageAR -i sql/06_dso_bridge.sql
-sqlcmd -S <server> -E -d VantageAR -i sql/07_stored_procedures.sql
-sqlcmd -S <server> -E -d VantageAR -i sql/08_uat_test_cases.sql     # expect 25/25
+sqlcmd -S <server> -E -C -d master    -i sql/01_create_schema.sql
+sqlcmd -S <server> -E -C -d master    -i sql/02_generate_synthetic_data.sql
+sqlcmd -S <server> -E -C -d VantageAR -i sql/03_core_views.sql
+sqlcmd -S <server> -E -C -d VantageAR -i sql/04_data_quality_checks.sql
+sqlcmd -S <server> -E -C -d VantageAR -Q "EXEC dbo.usp_RunDataQualityChecks"   # EXPECTED TO FAIL
+sqlcmd -S <server> -E -C -d VantageAR -i sql/05_kpi_views.sql
+sqlcmd -S <server> -E -C -d VantageAR -i sql/06_dso_bridge.sql
+sqlcmd -S <server> -E -C -d VantageAR -i sql/07_stored_procedures.sql
+sqlcmd -S <server> -E -C -d VantageAR -i sql/08_uat_test_cases.sql     # expect 25/25
 
 powershell erp_extracts/Validate_Extracts.ps1                       # expect 11/11: the committed CSVs are what SQL produces
 powershell erp_extracts/Export_Extracts.ps1

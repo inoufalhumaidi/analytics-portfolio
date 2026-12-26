@@ -123,7 +123,7 @@ BEGIN
         UNION ALL SELECT 'UnappliedCashPct',      @UnappliedPct,
                'Cash banked against customer accounts that nobody has matched to an invoice. Every dollar of it makes an invoice look unpaid when it is not.'
         UNION ALL SELECT 'BillingLagDays',        @LagDays,
-               'Despatch to invoice, dollar-weighted. The only part of the cash cycle Vantage can shorten without a customer conversation.'
+               'Despatch to invoice, dollar-weighted. With cash application, one of the two parts of the cash cycle Vantage can shorten without a customer conversation.'
         UNION ALL SELECT 'PromiseKeptRate',       @KeptRate,
                'Dollar-weighted. Read it by risk tier before drawing any conclusion: a healthy portfolio figure can sit on top of one cohort that has stopped paying.'
     )

@@ -45,6 +45,8 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+import brand  # the portfolio's BLUSHEDFOREST presentation layer, beside this file
+
 EXTRACTS = Path(__file__).resolve().parent.parent / "erp_extracts"
 
 # SQL figures no extract carries, quoted; validate_app.py fails if the literal
@@ -56,7 +58,10 @@ SQL_FIELD_HOURS_PER_RUN = 8.0
 SQL_GATE_PCT, SQL_GATE_TOLERANCE_PCT = 1.779, 2.000
 
 st.set_page_config(page_title="Talon Robotics - Release Readiness Control", page_icon="=", layout="wide")
+brand.apply_brand()
 
+# Status codes, not display colours: validate_app.py reads them from each card's
+# HTML, and brand.py draws each status in the palette (rose, olive, sage, ring).
 RED, AMBER, GREEN, GREY = "#c00000", "#bf8f00", "#548235", "#808080"
 RAG = {"Red": RED, "Amber": AMBER, "Green": GREEN, "Grey": GREY}
 
@@ -73,11 +78,12 @@ def load_all() -> dict[str, pd.DataFrame]:
 
 def metric_card(column, label: str, value: str, rag: str, sub: str = "") -> None:
     colour = RAG.get(rag, GREY)
+    # The bf-kpi wrapper is what brand.py styles; the card inside is unchanged.
     column.markdown(
-        f"""<div style="border-left:6px solid {colour};padding:0.4rem 0 0.4rem 0.9rem;margin-bottom:0.6rem">
+        f"""<div class="bf-kpi" data-rag="{rag}"><div style="border-left:6px solid {colour};padding:0.4rem 0 0.4rem 0.9rem;margin-bottom:0.6rem">
         <div style="font-size:0.78rem;color:#555;text-transform:uppercase;letter-spacing:0.04em">{label}</div>
         <div style="font-size:2.0rem;font-weight:700;color:{colour};line-height:1.1">{value}</div>
-        <div style="font-size:0.78rem;color:#666">{sub}</div></div>""",
+        <div style="font-size:0.78rem;color:#666">{sub}</div></div></div>""",
         unsafe_allow_html=True,
     )
 
@@ -148,7 +154,9 @@ if page == "Complete or ready?":
                 "Open or mitigating, Critical exposure band")
 
     st.subheader("The two numbers, build by build")
-    st.line_chart(trend[["WorkItemCompletionPct", "VerificationCoveragePct", "ShipReadinessPct"]], height=300)
+    st.line_chart(trend[["WorkItemCompletionPct", "VerificationCoveragePct", "ShipReadinessPct"]], height=300,
+                  color=brand.series(["WorkItemCompletionPct", "VerificationCoveragePct", "ShipReadinessPct"],
+                                     focal="ShipReadinessPct"))
     st.caption(
         "Every point is the same SQL procedure (usp_ReadinessTrend) evaluated as of that build. "
         f"Completion never fell below {trend['WorkItemCompletionPct'].min():.0f}% at any build shown, and "
@@ -174,9 +182,10 @@ if page == "Complete or ready?":
     st.caption(
         "Values from readiness_kpi.csv, thresholds from readiness_targets.csv. Red/Amber/Green status "
         "lives in the Excel control and the Power BI model, not in the extracts, so it is not "
-        "re-derived here. Card colours: grey is what the programme reports; a card showing a board "
-        "metric takes the status these thresholds give it (the README's 'Headline figures' board); "
-        "other cards are red if they block shipping, amber if they are a schedule or data matter."
+        "re-derived here. Card colours: an open ring is what the programme reports; a card showing a "
+        "board metric takes the status these thresholds give it (the README's 'Headline figures' "
+        "board), with rose for red, cream for amber and sage for green; other cards are rose if they "
+        "block shipping, cream if they are a schedule or data matter."
     )
 
     decision(
@@ -318,17 +327,18 @@ elif page == "Where the gap is":
     # sort=False keeps the readiness order `sub` is already in.
     c1, c2 = st.columns(2)
     c1.subheader("Ship readiness, %")
-    c1.bar_chart(sub.set_index("SubsystemCode")["ReadinessPct"], height=280, sort=False)
+    c1.bar_chart(sub.set_index("SubsystemCode")["ReadinessPct"], height=280, sort=False, color=brand.PINK)
     c2.subheader("Builds that changed it")
-    c2.bar_chart(sub.set_index("SubsystemCode")["BuildsChanged"], height=280, sort=False)
+    c2.bar_chart(sub.set_index("SubsystemCode")["BuildsChanged"], height=280, sort=False, color=brand.CREAM)
 
     st.subheader("Lines changed, build by build")
     churn = data["build_churn"]
     pick = st.multiselect("Subsystem", sorted(churn["SubsystemCode"].unique()),
                           default=list(worst["SubsystemCode"]))
     shown = churn[churn["SubsystemCode"].isin(pick)] if pick else churn
-    st.bar_chart(shown.pivot_table(index="BuildNumber", columns="SubsystemCode", values="LinesChanged",
-                                   aggfunc="sum").fillna(0), height=300)
+    by_build = shown.pivot_table(index="BuildNumber", columns="SubsystemCode", values="LinesChanged",
+                                 aggfunc="sum").fillna(0)
+    st.bar_chart(by_build, height=300, color=brand.series(by_build.columns))
     st.caption(
         "A subsystem verified once and then changed in forty-five subsequent builds is not behind on "
         "test execution - it is still being designed. Re-running its suite today buys evidence the next "
@@ -421,7 +431,7 @@ elif page == "The verification queue":
     st.subheader("Hardware time is the constraint, not test throughput")
     levels = data["verification_policy"].sort_values("MinTestLevelRank")["MinTestLevel"].unique()
     st.bar_chart(queue.groupby("MinTestLevel")[["RigHours", "AirframeHours"]].sum().reindex(levels),
-                 height=260, sort=False)
+                 height=260, sort=False, color=brand.series(["RigHours", "AirframeHours"]))
     free = int(((queue["RigHours"] == 0) & (queue["AirframeHours"] == 0)).sum())
     st.caption(
         "Hours outstanding by the test level each requirement's policy demands. Every hour is hardware "

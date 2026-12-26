@@ -245,9 +245,9 @@ GO
 -- usp_ThresholdSweep -- the trade-off, as a table.
 --
 -- The single most useful output in the project, because it shows that the
--- conflict is structural rather than a tuning mistake. Precision rises with the
--- threshold and lead time falls with it, monotonically, and there is no setting
--- where both are acceptable for the motor controller.
+-- conflict is structural rather than a tuning mistake. Precision broadly
+-- rises with the threshold, lead time only ever falls, and there is no setting
+-- where both are acceptable for the rotor assembly.
 --
 -- A programme shown only its chosen operating point will conclude it needs
 -- better tuning. Shown the curve, it concludes it needs a different supply

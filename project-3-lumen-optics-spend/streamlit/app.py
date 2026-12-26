@@ -48,10 +48,15 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+import brand  # the portfolio's BLUSHEDFOREST presentation layer, beside this file
+
 EXTRACTS = Path(__file__).resolve().parent.parent / "erp_extracts"
 
 st.set_page_config(page_title="Lumen Optics - Photonics Spend Scorecard", layout="wide")
+brand.apply_brand()
 
+# Status codes, not display colours: validate_app.py reads them from each card's
+# HTML, and brand.py draws each status in the palette (rose, olive, sage, ring).
 RED, AMBER, GREEN, GREY = "#c00000", "#bf8f00", "#548235", "#808080"
 RAG = {"Red": RED, "Amber": AMBER, "Green": GREEN, "Grey": GREY}
 
@@ -110,11 +115,12 @@ def load_all() -> dict[str, pd.DataFrame]:
 
 def metric_card(column, label: str, value: str, rag: str, sub: str = "") -> None:
     colour = RAG.get(rag, GREY)
+    # The bf-kpi wrapper is what brand.py styles; the card inside is unchanged.
     column.markdown(
-        f"""<div style="border-left:6px solid {colour};padding:0.4rem 0 0.4rem 0.9rem;margin-bottom:0.6rem">
+        f"""<div class="bf-kpi" data-rag="{rag}"><div style="border-left:6px solid {colour};padding:0.4rem 0 0.4rem 0.9rem;margin-bottom:0.6rem">
         <div style="font-size:0.78rem;color:#555;text-transform:uppercase;letter-spacing:0.04em">{label}</div>
         <div style="font-size:2.0rem;font-weight:700;color:{colour};line-height:1.1">{value}</div>
-        <div style="font-size:0.78rem;color:#666">{sub}</div></div>""",
+        <div style="font-size:0.78rem;color:#666">{sub}</div></div></div>""",
         unsafe_allow_html=True,
     )
 
@@ -154,7 +160,8 @@ st.sidebar.caption("Lumen Optics Manufacturing is fictional. All data is synthet
                    "by the scripts in `sql/`. No confidential data is used and no claim is made "
                    "about any production system.")
 st.sidebar.caption("Card colours: a scorecard metric is drawn in the status the case study "
-                   "publishes for it. Every other card is grey: nothing computes a status for it.")
+                   "publishes for it: rose for red, cream for amber, sage for green. Every other card "
+                   "has an open ring: nothing computes a status for it.")
 
 page = st.sidebar.radio("Screen", SCREENS)
 
@@ -193,7 +200,8 @@ if page == SCREENS[0]:
     )
 
     st.subheader(f"Both measures, {len(kpi)} month-ends")
-    st.line_chart(kpi.set_index("AsOfDate")[["PPVPct", "ErosionCapturePct"]], height=280)
+    st.line_chart(kpi.set_index("AsOfDate")[["PPVPct", "ErosionCapturePct"]], height=280,
+                  color=brand.series(["PPVPct", "ErosionCapturePct"], focal="ErosionCapturePct"))
     st.caption("Capture is blank before June 2024: fn_PriceErosion judges a pair only once it has "
                "10 order lines spanning 500 days, and orders begin in January 2023.")
 
@@ -264,7 +272,7 @@ elif page == SCREENS[1]:
     by_cat = (queue.assign(Sourcing=queue["IsSingleSource"].map(label))
                    .pivot_table(index="Category", columns="Sourcing", values="AnnualOpportunity",
                                 aggfunc="sum", fill_value=0))
-    st.bar_chart(by_cat, height=300)
+    st.bar_chart(by_cat, height=300, color=brand.series(by_cat.columns, focal=label[True]))
 
     st.subheader("The benchmark every pair is judged against")
     st.dataframe(data["benchmark"], width="stretch", hide_index=True)
@@ -346,7 +354,7 @@ elif page == SCREENS[2]:
                "verdict. VendorID sits beside every name because VEN-024 and VEN-036 are both "
                "called Aperture Technologies.")
     st.subheader("Rejected material, by vendor")
-    st.bar_chart(vendors.set_index("VendorID")["RejectedValue"], height=260)
+    st.bar_chart(vendors.set_index("VendorID")["RejectedValue"], height=260, color=brand.PINK)
 
     decision((
         f"Recommendation 4: keep {COHORT_VENDOR} on laser diodes, and put its rejection rate "
@@ -399,7 +407,7 @@ elif page == SCREENS[3]:
                "no extract carries on-time delivery by vendor and year.")
 
     st.subheader("Expedite spend, trailing 12 months, at each month-end")
-    st.line_chart(kpi.set_index("AsOfDate")["ExpediteSpendPct"], height=240)
+    st.line_chart(kpi.set_index("AsOfDate")["ExpediteSpendPct"], height=240, color=brand.PINK)
     st.caption("A rise across the book, not in one vendor or one set of parts. It stays green "
                "because the target is 1% of spend.")
 

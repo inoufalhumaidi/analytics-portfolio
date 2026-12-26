@@ -112,7 +112,8 @@ Dim_Build[BuildDate]        * → 1  Dim_Date[Date]
 ```
 
 All active, all single-direction. `Dim_Subsystem` feeds three facts, which is an ordinary star —
-the ambiguity trap would be a relationship *between* two facts, and there is none.
+`Requirement` is also the parent of `Queue` and `WorkItem`, at one row per requirement. No table can
+be reached from another by two paths, which is what would make a filter ambiguous.
 
 **Why the facts load from views.** The verification-currency model is defined once in SQL and
 asserted by 25 acceptance tests. Re-deriving staleness in DAX would create a second definition free

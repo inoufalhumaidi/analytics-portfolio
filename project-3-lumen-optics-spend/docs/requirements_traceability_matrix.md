@@ -137,7 +137,7 @@ rounding fix.
 | Category | Total | Met | Coverage |
 |---|---:|---:|---:|
 | Business requirements | 20 | 20 | **100%** |
-| Must-have (`M`) | 12 | 12 | **100%** |
+| Must-have (`M`) | 14 | 14 | **100%** |
 | Data-quality controls | 10 | 10 | **100%** |
 | Non-functional | 9 | 9 | **100%** |
 | UAT cases | 21 | 21 pass | **100%** |

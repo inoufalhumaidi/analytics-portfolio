@@ -253,7 +253,7 @@ in
     $d = $made['Dashboard']
     $d.Range('A1').Value2 = 'IS THIS FLEET INSIDE ITS MAINTENANCE INTERVALS?'
     $d.Range('A1').Font.Size = 16; $d.Range('A1').Font.Bold = $true; $d.Range('A1').Font.Color = $NAVY
-    $d.Range('A2').Formula = '="Reporting date " & AsOfDate & "   |   both figures below are computed in this workbook from the component extract, not copied from SQL."'
+    $d.Range('A2').Formula = '="Reporting date " & TEXT(AsOfDate,"d mmmm yyyy") & "   |   both figures below are computed in this workbook from the component extract, not copied from SQL."'
     $d.Range('A2').Font.Italic = $true; $d.Range('A2').Font.Color = $GREY
 
     $d.Range('A4').Value2 = 'THE SAME COMPONENTS, THE SAME INTERVALS, THE SAME DAY'
@@ -404,7 +404,7 @@ in
     $fcB = $b.Range("E5:E$lastBase").FormatConditions.Add(1, 6, '=70')
     $fcB.Font.Color = $RED; $fcB.Font.Bold = $true
 
-    $b.Range("A$($lastBase + 2)").Value2 = 'Highland and Port are not worse-run bases; they fly mountain and cargo work, which is what the multiplier measures. The Academy is the one worth pausing on: it flies the lightest payloads and the fewest hours in the fleet, and circuit training produces so many landings that it wears its aircraft harder than the cargo hub.'
+    $b.Range("A$($lastBase + 2)").Value2 = 'Highland and Port are not worse-run bases; they fly mountain and cargo work, which is what the multiplier measures. The Academy is the one worth pausing on: it flies the lightest payloads and the fewest hours in the fleet, and circuit training produces so many landings that its compliance gap is the widest of the four, wider even than the cargo hub''s (42.31 points against 41.76).'
     $b.Range("A$($lastBase + 2):H$($lastBase + 4)").Merge()
     $b.Range("A$($lastBase + 2)").WrapText = $true
     $b.Range("A$($lastBase + 2)").Font.Italic = $true
@@ -629,6 +629,13 @@ in
         $wb.Worksheets.Item($order[$i]).Move($wb.Worksheets.Item($i + 1))
     }
     $wb.Worksheets.Item('Dashboard').Activate()
+
+    # Self-locating folder: shipping an absolute path would bake one machine's
+    # directory -- and its username -- into a public file.
+    $ctl.Range('B5').Formula =
+        '=IF(OR(CELL("filename")="",LEFT(CELL("filename"),4)="http"),' +
+        '"Set this cell to the full path of the data_exports folder, then Data > Refresh All",' +
+        'LEFT(CELL("filename"),FIND("[",CELL("filename"))-1)&"..\data_exports")'
 
     $xl.CalculateFullRebuild()
     $wb.RemovePersonalInformation = $true

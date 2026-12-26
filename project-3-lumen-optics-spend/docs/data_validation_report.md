@@ -38,7 +38,7 @@ database, recreating, regenerating and comparing fingerprints.
 |---|---:|---:|
 | `Fact_PurchaseOrderLine` | 6,327 | `-1747321861` |
 | `Fact_GoodsReceipt` | 6,127 | `-849044980` |
-| `Fact_PriceAgreement` | 660 | `-1705852232` |
+| `Fact_PriceAgreement` | 655 | `-1705852232` |
 
 Both generations produced identical fingerprints. **UAT-20** asserts all three on every run.
 
@@ -92,7 +92,7 @@ evaluates over the single row it was applied to, so every row received rank 1 bo
 descending — making first price and last price the same number, and the comparison trivially true.
 
 Rewritten as a windowed CTE over the whole set, the same analysis returned a genuine distribution
-(33.5% of pairs flat or rising). **The defect was in the analysis query, not the data**, which is
+(17.3% of pairs flat or rising in the published extract). **The defect was in the analysis query, not the data**, which is
 the more dangerous case: nothing downstream would ever have flagged it.
 
 ### 3.4 Published figures that disagreed with their own components — fixed
@@ -126,9 +126,7 @@ queue the assignment was an accident of key ordering rather than who actually bu
 Now assigned to the buyer who placed the most spend on that pair in the trailing twelve months.
 **UAT-11** asserts it.
 
----
-
-## 3d. A join fan-out in the vendor scorecard, and a test that could not fail
+### 3.7 A join fan-out in the vendor scorecard, and a test that could not fail
 
 **Symptom:** none. `CostIndexVsBest` sat between 100 and 110 for every vendor, exactly where a
 like-for-like cost index should sit. `UAT-12` passed. The Excel workbook agreed. The figure had
@@ -195,8 +193,7 @@ the vendor ranking, not the spend scorecard, and `fn_SpendKPI` never referenced 
 is unchanged at $142,314,429.11 — `UAT-13` asserts it, and it holds under both the old prefix test
 and the new behavioural one.
 
----
-## 3e. The cohort table used a different average from the headline
+### 3.8 The cohort table used a different average from the headline
 
 **Symptom:** none. Two plausible percentages in a two-row table, both in the right range, both
 telling the intended story.
@@ -236,10 +233,7 @@ a human.
 **The fix.** Both figures restated spend-weighted, both table headers now say *(spend-weighted)*
 explicitly, and both documents state the basis alongside the number rather than leaving it implied.
 
----
-
-
-## 3f. The QA gate printed FAIL and returned success
+### 3.9 The QA gate printed FAIL and returned success
 
 `usp_RunDataQualityChecks` ended its failure branch with a `PRINT`:
 
@@ -261,9 +255,7 @@ exits 0; at 0.100% it prints the same message and exits 1.
 Worth recording that Project 1's data-quality gate had the identical defect, found the same day.
 Both were written the same way, and in both the printed word "FAIL" stood in for a mechanism.
 
----
-
-## 3g. What building the web demo found (2026-09-30)
+### 3.10 What building the web demo found (2026-09-30)
 
 The Streamlit demo had to reproduce every case-study figure from the committed extracts alone, a
 stricter reading than any earlier check made. Each finding below was re-derived in SQL before
@@ -292,6 +284,8 @@ the supplier's revenue; whether leverage is weak). The extract, the workbook and
 were refreshed, and the app's validator checks that no sole-source instruction claims an
 alternative (it flags all five on the old extract).
 
+---
+
 ## 4. Defects deliberately retained
 
 | Defect | Count | Value | Why retained |
@@ -319,6 +313,27 @@ alternative (it flags all five on the old extract).
 | `ORDER_AFTER_ASOF` | POLine | Medium | Timing | 0 | — | no |
 
 **Gate result: PASS — at 0.497% against a 0.500% tolerance.**
+
+### How the gate is calculated
+
+The gate asks how much of the spend on the ledger is there twice:
+
+```
+  value of duplicated PO lines        $722,989.52
+  ─────────────────────────────  =  ───────────────  =  0.497%
+  landed cost of all PO lines        $145,511,065.45
+```
+
+- **Top line:** the value at risk of every check marked **yes** in the table above. Only
+  `DUPLICATE_PO_LINE` is, so this is quantity × unit price on the 26 repeated lines. The genuine
+  first order of each pair is not counted.
+- **Bottom line:** quantity × unit price plus freight and expedite fees, on all 6,327 lines.
+- **Decision:** the result is rounded to three decimals and fails if it is above 0.500. About $5,300
+  more in duplicates would do it, less than a fifth of one average duplicate ($27,807).
+
+The two lines are not on quite the same basis, because only the bottom one includes freight and
+fees. With the same basis on both, the share is 0.505% (order value) or 0.509% (landed cost), just
+over the line. The pass depends on that choice of definition.
 
 Two things about that result deserve saying plainly rather than being reported as a green light:
 
@@ -405,8 +420,8 @@ Worth recording, because the instinct on a red test is to suspect the code:
 1. **UAT-05/07** compared a published rounded figure against an unrounded recomputation. The
    *code* was then changed — correctly — to match the principle the test was asserting.
 2. **UAT-13** compared vendor-level committed spend against received-only line spend. The
-   **test** was wrong; the scorecard reports committed spend on purpose, with acceptance and the
-   cost index computed only over what has arrived.
+   **test** was wrong; the scorecard reports committed spend on purpose, with acceptance
+   computed only over what has arrived.
 3. The workbook validator held a stale constant from before the §3.4 rounding fix. **The
    expectation** was wrong, not the workbook.
 
@@ -440,18 +455,25 @@ assertion.
    time, revenue share and contract status is stated explicitly in both the SQL and the DAX so it
    can be argued with — but it is a judgement, not a measurement.
 
+6. **The vendor cost index includes orders that have not arrived.** `CostIndexVsBest` divides landed
+   cost on every order by the units accepted so far, so the 174 undelivered orders ($4.9M, all placed
+   in November and December 2025) add cost with no units against it yet. Most vendors read
+   dearer than they are, by up to 6.85 points (VEN-036: 109.71 published, 102.86 on delivered orders
+   only). Eight read cheaper, by up to 3.86 points (VEN-030: 102.51 published, 106.37 delivered),
+   because the best supplier they are compared with is inflated the same way.
+
 ---
 
 ## 9. How to reproduce this report
 
 ```bash
-sqlcmd -S <server> -E -d master     -i sql/01_create_schema.sql
-sqlcmd -S <server> -E -d master     -i sql/02_generate_synthetic_data.sql
-sqlcmd -S <server> -E -d LumenSpend -i sql/03_core_views.sql
-sqlcmd -S <server> -E -d LumenSpend -i sql/04_data_quality_checks.sql
-sqlcmd -S <server> -E -d LumenSpend -i sql/05_kpi_views.sql
-sqlcmd -S <server> -E -d LumenSpend -i sql/06_stored_procedures.sql
-sqlcmd -S <server> -E -d LumenSpend -i sql/07_uat_test_cases.sql     # expect 21/21
+sqlcmd -S <server> -E -C -d master     -i sql/01_create_schema.sql
+sqlcmd -S <server> -E -C -d master     -i sql/02_generate_synthetic_data.sql
+sqlcmd -S <server> -E -C -d LumenSpend -i sql/03_core_views.sql
+sqlcmd -S <server> -E -C -d LumenSpend -i sql/04_data_quality_checks.sql
+sqlcmd -S <server> -E -C -d LumenSpend -i sql/05_kpi_views.sql
+sqlcmd -S <server> -E -C -d LumenSpend -i sql/06_stored_procedures.sql
+sqlcmd -S <server> -E -C -d LumenSpend -i sql/07_uat_test_cases.sql     # expect 21/21
 
 powershell erp_extracts/Export_Extracts.ps1
 powershell excel/Build_Workbook.ps1

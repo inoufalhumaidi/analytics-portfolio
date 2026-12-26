@@ -29,13 +29,13 @@ FIGURES THE APP BUILD CORRECTED (2026-09-29)
 
     Building this app found figures where the case study and SQL disagreed.
     Each was settled in SQL, then fixed at the source: see
-    docs/data_validation_report.md section 3f.
-    - 10-13 per collector on today's list (CS line 238, RM line 134);
+    docs/data_validation_report.md section 3.6.
+    - 10-13 per collector on today's list (CS line 238, RM line 135);
     - broken promises: 255 in the register, 239 of them in the High risk
-      tier worth $607,759 (CS lines 180 and 276, RM line 92);
+      tier worth $607,759 (CS lines 180 and 276, RM line 93);
     - the paper collections gap, now derived from the CEIs as published:
       0.75 at 2024-06 (CS line 193) and 1.65 at 2025-12.
-    Accounts with a past-due balance: 262, as RM line 130 prints (the other
+    Accounts with a past-due balance: 262, as RM line 131 prints (the other
     10 of the 272 queued accounts carry only disputed balances).
 
 WHY THE WORDING IS CHECKED TOO
@@ -339,12 +339,12 @@ at = open_screen("Who to call first")
 if at:
     check_screen(at, "does not re-rank", 3)
     check_cards(at, [
-        ("Open AR", "$10,847,081.49", "2,346 open invoices", "CS line 424; RM lines 230-231"),
+        ("Open AR", "$10,847,081.49", "2,346 open invoices", "CS line 424; RM lines 231-232"),
         ("Past due share of AR", "25.36%", "Target 15.00", "CS line 406"),
         ("90+ share of AR", "3.35%", "Target 3.00", "CS line 407"),
-        ("Accounts with a past-due balance", "262", "272 enter the queue", "RM line 130"),
+        ("Accounts with a past-due balance", "262", "272 enter the queue", "RM line 131"),
         ("On today's list", "65", "10-13 per collector, 6 collectors",
-         "CS line 275; RM line 134 (CS line 238 says 10 to 12: doc finding F3)"),
+         "CS line 275; RM line 135 (CS line 238 says 10 to 12: doc finding F3)"),
         ("Share of collectable exposure", "81.3%", "$640,540 of $788,318", "CS lines 238, 275"),
         ("APPLY_CASH accounts on today's list", "0", "of 51", "CS lines 235, 246 (UAT-20)"),
     ])
@@ -373,10 +373,10 @@ if at:
     mix = table_with(at, "OnTodaysList")
     check_table(mix, "actions (counts)", "ActionCode",
                 {k: {"Accounts": str(v[0]), "OnTodaysList": str(v[3])} for k, v in actions.items()},
-                whole, "CS lines 229-236; RM lines 138-144")
+                whole, "CS lines 229-236; RM lines 139-145")
     check_table(mix, "actions (dollars)", "ActionCode",
                 {k: {"PastDue": v[1], "CollectableExposure": v[2]} for k, v in actions.items()},
-                dollars, "CS lines 229-236; RM lines 138-144")
+                dollars, "CS lines 229-236; RM lines 139-145")
     decision = at.success[0].value if at.success else ""
     check("  decision: start with the 19 escalations; $640,540 of the $788,318   [CS line 275]",
           "19 escalations" in decision and "$640,540 of the $788,318" in decision, decision[:120])
@@ -427,8 +427,8 @@ if at:
         ("Past due that would be wrongly chased", "$409,640", "", "CS lines 260, 272"),
         ("Receipts with no application at all", "57", "", "CS lines 259, 272"),
         ("Oldest receipt with an unapplied remainder", "679 days", "", "CS lines 260, 272"),
-        ("Duplicate cash receipts", "96", "$371,039.99", "CS line 204; RM line 158"),
-        ("Open AR mis-stated by", "3.421%", "1.000%", "CS line 211; RM line 156"),
+        ("Duplicate cash receipts", "96", "$371,039.99", "CS line 204; RM line 159"),
+        ("Open AR mis-stated by", "3.421%", "1.000%", "CS line 211; RM line 157"),
         ("Checks that found nothing", "6 of 12", "", "RM line 50; CS lines 204-209"),
     ])
     check_table(table_with(at, "AnomalyType"), "data quality", "AnomalyType", {
@@ -448,13 +448,13 @@ at = open_screen("Green lights, failing cohorts")
 if at:
     check_screen(at, "cohort", 2)
     check_cards(at, [
-        ("Billing lag, portfolio", "1.78 d", "Target 2.00", "CS lines 171, 409; RM line 93"),
-        ("Southeast, 2025-01", "1.56 d", "", "CS line 171; RM line 93"),
-        ("Southeast, 2025-12", "4.78 d", "", "CS line 171; RM line 93"),
+        ("Billing lag, portfolio", "1.78 d", "Target 2.00", "CS lines 171, 409; RM line 94"),
+        ("Southeast, 2025-01", "1.56 d", "", "CS line 171; RM line 94"),
+        ("Southeast, 2025-12", "4.78 d", "", "CS line 171; RM line 94"),
         ("Accounts over their credit limit", "1", "C0297 at 106.10%", "CS lines 172, 415"),
         ("Credit utilisation target", "80.00%", "100.00%", "CS line 411"),
         # SQL-verified, not as the documents print it (see the docstring):
-        # CS lines 180, 276 and RM line 92 still say 244 / $625,642.
+        # CS lines 180, 276 and RM line 93 still say 244 / $625,642.
         ("Broken promises, High risk tier", "239", "$607,759 promised and not paid; "
          "255 broken in the whole register", "SQL fn_PromiseKeptRate 2025-12-31, finding F4"),
     ])

@@ -68,7 +68,7 @@ in about three weeks. It is at twice its life.
 | **Academy** | 4 | 1.8594 | 100.00% | **57.69%** | 42.31 | 41.67% |
 | **Coastal** | 10 | **1.1741** | 100.00% | 84.62% | 15.38 | 17.86% |
 
-Read the first numeric column and the rest of the table follows from it. Highland flies mountain and
+Read the stress-per-flight-hour column and the rest of the table follows from it. Highland flies mountain and
 cargo work and accrues **2.15 stress hours per logged flight hour**; Coastal flies survey and accrues
 **1.17**. The hour meter cannot tell them apart, and the interval treats them identically.
 
@@ -79,12 +79,13 @@ broken everywhere; it is broken for the work it was never calibrated against.
 ### The Academy is the one to look at twice
 
 The training base flies the **lightest payloads and the fewest hours in the fleet**. By every measure
-the maintenance system records, it is the easiest life an airframe can have. It has the **worst
-stress compliance of the four bases at 57.69%**.
+the maintenance system records, it is the easiest life an airframe can have. It has the **widest
+compliance gap of the four bases: 42.31 points, from 100.00% on hours to 57.69% on stress**.
 
-Circuit training produces six to fifteen landings per sortie against one or two for cargo relay, and
-the cycle penalty is what dominates its stress total. An operator managing by the hour meter would
-conclude the academy aircraft are barely used, and would be exactly wrong.
+Circuit training produces six to fourteen landings per sortie against one or two for cargo relay, and
+the cycle penalty supplies 38% of its stress total, against under 5% at every other base. An
+operator managing by the hour meter would conclude the academy aircraft are barely used, and would
+be exactly wrong.
 
 ---
 
@@ -118,7 +119,7 @@ and then turns up sharply past 85%. One threshold cannot suit both, and at the s
 **rotor** precision acceptable, the **motor-controller** alarm becomes almost perfectly accurate and
 almost entirely useless: 94 of its 103 correct predictions arrive too late to order the part.
 
-### The fix is a number, and it is free
+### The fix is a number, not new hardware
 
 Choosing each threshold on **actionable lead time subject to a 75% precision floor** — rather than on
 precision, or on F1:
@@ -194,8 +195,8 @@ in the workbook re-cuts it: at 240 hours a week it becomes 53 jobs and 2.8 weeks
    stress. No aircraft change, no new instrumentation.
 2. **Retune the motor-controller alarm to 2.05×.** It is strictly better on the axis that matters and
    still clears the precision floor. This is the single highest-return action in the analysis: 87
-   additional failures caught in time, for nothing.
-3. **Do not retune the rotor alarm — stock the part.** At a 75% precision floor the rotor cannot get
+   additional failures caught in time, for 31 more false alarms and no new hardware.
+3. **Do not expect tuning to fix the rotor alarm — stock the part.** At a 75% precision floor the rotor cannot get
    past 51% actionable, because its median warning (18.93 h) sits almost exactly on its 18-hour lead
    time. Tuning cannot fix that. Holding rotor assemblies in local stores can, and it is a supply
    decision rather than an analytics one.
@@ -232,8 +233,8 @@ go quietly stale.
 The same decision governs the population: **fleet membership is a date question, not a status flag.**
 Three aircraft retired inside the reporting window, and a compliance figure for June 2025 must
 include them. Filtering on `AirframeStatus = 'Active'` — a current-state attribute — computed the
-entire eighteen-month trend over the 28 aircraft flying today. That defect shipped, passed the test
-suite, and was caught in review.
+entire eighteen-month trend over the 28 aircraft flying today. That error passed the first test
+suite. Fleet membership now comes from dates, and two tests cover it.
 
 ### Data quality
 
@@ -255,7 +256,8 @@ a number with no decision attached.
 **35 acceptance cases, all passing.** Every case asserts a **value** where one is knowable, not a
 property — `compliance is between 0 and 100` holds under the very bug it was written to catch.
 
-Six cases break something deliberately and assert the detection fires. The suite also asserts its own
+Two cases break something deliberately and assert the detection fires, and a third counts every
+planted defect class exactly. The suite also asserts its own
 expected case count, which is how it caught two cases silently vanishing: their results were written
 inside a fixture transaction, and the rollback discarded them along with the fixture. Both had
 executed. Both had passed. Without the count guard the run would have reported "24 passed, 2 failed"

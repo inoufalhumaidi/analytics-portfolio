@@ -387,7 +387,7 @@ in
     # the identity on row 13.
     $dash.Range('E17').Value2  = 'Billing lag (despatch to invoice)'
     $dash.Range('F17').Formula = '=SUMPRODUCT((tLag[MonthEndDate]>EOMONTH(AsOfDate,-12))*(tLag[MonthEndDate]<=AsOfDate)*tLag[CreditSales]*tLag[BillingLagDays])/SUMPRODUCT((tLag[MonthEndDate]>EOMONTH(AsOfDate,-12))*(tLag[MonthEndDate]<=AsOfDate)*tLag[CreditSales])'
-    $dash.Range('H17').Value2  = 'Before the DSO clock starts, so additive -- and the only days fixable without a customer conversation'
+    $dash.Range('H17').Value2  = 'Before the DSO clock starts, so additive -- with cash application, one of the two parts fixable without a customer conversation'
     $dash.Range('E18').Value2  = 'TRUE CASH CYCLE (despatch to cash)'
     $dash.Range('F18').Formula = '=F17+F12'
     $dash.Range('E18:H18').Font.Bold = $true

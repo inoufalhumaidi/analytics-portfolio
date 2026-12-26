@@ -19,7 +19,7 @@ Four things, in order of how much they cost to do and how much they are worth:
 | **The pipeline runs** | Nothing. Every script in this project ran clean while producing wrong numbers at some point. |
 | **Planted defects are found** | The data-quality layer detects the specific problems the generator injected — by behaviour, never by a marker. |
 | **Every figure is computed twice and reconciled** | The alert rule exists in T-SQL and in pandas; the compliance figures exist in SQL and in Excel formulas. They are required to agree exactly. |
-| **The tests can fail** | Six cases deliberately break something and assert the detection fires. A suite that has only ever passed has not been shown to work. |
+| **The tests can fail** | Two cases (UAT-27 and UAT-28) deliberately break something and assert the detection fires, and a third (UAT-26) asserts every planted defect class by exact count. A suite that has only ever passed has not been shown to work. |
 
 The fourth is the one this portfolio keeps learning. Every project in it has shipped at least one
 defect past a green test run.
@@ -51,7 +51,7 @@ baseline of 0.
 
 The first run of DQ-03 returned **370** findings against 13 planted. Every one was individually
 correct. Six installs have dates that run backwards (DQ-05), so their "fitted window" is not a
-window, so *every* reading on them falls outside it — 349 collateral findings from six malformed date
+window, so *every* reading on them falls outside it — 357 collateral findings from six malformed date
 fields.
 
 DQ-03 now suppresses the cascade and reports 13. The six root causes are reported once each by
@@ -100,7 +100,8 @@ clean, and produced plausible numbers.
 The wear simulation advanced every component position by one generation per pass, capped at six —
 which looked generous against a 150-hour interval and roughly 560 flight hours per airframe. It is
 wrong for exactly the aircraft this project is about: a Highland airframe burns a rotor set every
-~69 flight hours and needs seven generations — one more than the cap allowed. Generation seven was
+~69 flight hours, and its battery positions need up to eight generations — two more than the cap
+allowed. Generation seven was
 created and never closed, so those parts sat permanently fitted with their life exhausted and
 **never failed**. The bug quietly
 argued against the finding. The loop now runs until a pass closes nothing, and a gate asserts no

@@ -240,13 +240,13 @@ Write-Host "Targets sheet written with named ranges (Target_*, Warn_*)."
 # -----------------------------------------------------------------------------
 # 6. Priority_Action_Queue sheet
 #    Helper table (one row per active technician) with formula-driven KPIs,
-#    then a ranked Top-15 display built with LARGE + MATCH + INDEX (works in
+#    then a ranked Top-25 display built with LARGE + MATCH + INDEX (works in
 #    every Excel version, no dynamic-array functions required).
 # -----------------------------------------------------------------------------
 $wsQueue.Cells.Item(1,1) = "Priority Action Queue -- Technicians Needing Dispatch Review"
 $wsQueue.Cells.Item(1,1).Font.Size = 14
 $wsQueue.Cells.Item(1,1).Font.Bold = $true
-$wsQueue.Cells.Item(2,1) = "Uses the Year/Month filter set on KPI_Dashboard (cells B4:B5)."
+$wsQueue.Cells.Item(2,1) = "Uses the Year/Month filter set on KPI_Dashboard (cells B5:B6)."
 
 $headerRow = 4
 $firstDataRow = 5
@@ -274,18 +274,19 @@ $wsQueue.Range($wsQueue.Cells.Item($firstDataRow,5), $wsQueue.Cells.Item($lastDa
 $formulaArr = New-Object 'object[,]' $nTech,7
 for ($i=0; $i -lt $nTech; $i++) {
     $rr = $firstDataRow + $i
-    $formulaArr[$i,0] = "=IFERROR((SUMIFS(tblJobs[JobDurationMin],tblJobs[TechnicianID],`$A$rr,tblJobs[Year],KPI_Dashboard!`$B`$5,tblJobs[Month],KPI_Dashboard!`$B`$6,tblJobs[JobStatus],`"Completed`",tblJobs[IsWeekend],0)+SUMIFS(tblJobs[TravelTimeMin],tblJobs[TechnicianID],`$A$rr,tblJobs[Year],KPI_Dashboard!`$B`$5,tblJobs[Month],KPI_Dashboard!`$B`$6,tblJobs[JobStatus],`"Completed`",tblJobs[IsWeekend],0))/(MAX(1,NETWORKDAYS(MAX(`$E$rr,DATE(KPI_Dashboard!`$B`$5,KPI_Dashboard!`$B`$6,1)),EOMONTH(DATE(KPI_Dashboard!`$B`$5,KPI_Dashboard!`$B`$6,1),0)))*480),0)"
+    # Not hired yet by the end of the month: no capacity, so no utilization, no flag and no rank.
+    $formulaArr[$i,0] = "=IF(`$E$rr>EOMONTH(DATE(KPI_Dashboard!`$B`$5,KPI_Dashboard!`$B`$6,1),0),`"`",IFERROR((SUMIFS(tblJobs[JobDurationMin],tblJobs[TechnicianID],`$A$rr,tblJobs[Year],KPI_Dashboard!`$B`$5,tblJobs[Month],KPI_Dashboard!`$B`$6,tblJobs[JobStatus],`"Completed`",tblJobs[IsWeekend],0)+SUMIFS(tblJobs[TravelTimeMin],tblJobs[TechnicianID],`$A$rr,tblJobs[Year],KPI_Dashboard!`$B`$5,tblJobs[Month],KPI_Dashboard!`$B`$6,tblJobs[JobStatus],`"Completed`",tblJobs[IsWeekend],0))/(MAX(1,NETWORKDAYS(MAX(`$E$rr,DATE(KPI_Dashboard!`$B`$5,KPI_Dashboard!`$B`$6,1)),EOMONTH(DATE(KPI_Dashboard!`$B`$5,KPI_Dashboard!`$B`$6,1),0)))*480),0))"
     $formulaArr[$i,1] = "=IFERROR(AVERAGEIFS(tblJobs[FirstTimeFix],tblJobs[TechnicianID],`$A$rr,tblJobs[Year],KPI_Dashboard!`$B`$5,tblJobs[Month],KPI_Dashboard!`$B`$6,tblJobs[JobStatus],`"Completed`"),`"`")"
     $formulaArr[$i,2] = "=IFERROR(AVERAGEIFS(tblJobs[SLAMet],tblJobs[TechnicianID],`$A$rr,tblJobs[Year],KPI_Dashboard!`$B`$5,tblJobs[Month],KPI_Dashboard!`$B`$6,tblJobs[JobStatus],`"Completed`"),`"`")"
     $formulaArr[$i,3] = "=IFERROR(AVERAGEIFS(tblJobs[CallbackFlag],tblJobs[TechnicianID],`$A$rr,tblJobs[Year],KPI_Dashboard!`$B`$5,tblJobs[Month],KPI_Dashboard!`$B`$6,tblJobs[JobStatus],`"Completed`"),`"`")"
-    $formulaArr[$i,4] = "=IF(F$rr<Warn_UtilizationPct/100,1,0)+IF(F$rr>Warn_UtilizationCeilingPct/100,1,0)+IF(AND(G$rr<>`"`",G$rr<Warn_FirstTimeFixPct/100),1,0)+IF(AND(H$rr<>`"`",H$rr<Warn_SLACompliancePct/100),1,0)+IF(AND(I$rr<>`"`",I$rr>Warn_CallbackPct/100),1,0)"
-    $formulaArr[$i,5] = "=TRIM(IF(F$rr<Warn_UtilizationPct/100,`"Underutilized -- reassign jobs from over-capacity peers. `",`"`")&IF(F$rr>Warn_UtilizationCeilingPct/100,`"Over capacity -- redistribute jobs to underutilized techs. `",`"`")&IF(AND(G$rr<>`"`",G$rr<Warn_FirstTimeFixPct/100),`"Low first-time-fix -- pair with a Master technician. `",`"`")&IF(AND(H$rr<>`"`",H$rr<Warn_SLACompliancePct/100),`"SLA below target -- review dispatch routing. `",`"`")&IF(AND(I$rr<>`"`",I$rr>Warn_CallbackPct/100),`"High callback -- audit rework causes. `",`"`"))"
-    $formulaArr[$i,6] = "=J$rr+ROW()/100000"
+    $formulaArr[$i,4] = "=IF(F$rr=`"`",0,IF(F$rr<Warn_UtilizationPct/100,1,0)+IF(F$rr>Warn_UtilizationCeilingPct/100,1,0)+IF(AND(G$rr<>`"`",G$rr<Warn_FirstTimeFixPct/100),1,0)+IF(AND(H$rr<>`"`",H$rr<Warn_SLACompliancePct/100),1,0)+IF(AND(I$rr<>`"`",I$rr>Warn_CallbackPct/100),1,0))"
+    $formulaArr[$i,5] = "=IF(F$rr=`"`",`"`",TRIM(IF(F$rr<Warn_UtilizationPct/100,`"Underutilized -- reassign jobs from over-capacity peers. `",`"`")&IF(F$rr>Warn_UtilizationCeilingPct/100,`"Over capacity -- redistribute jobs to underutilized techs. `",`"`")&IF(AND(G$rr<>`"`",G$rr<Warn_FirstTimeFixPct/100),`"Low first-time-fix -- pair with a Master technician. `",`"`")&IF(AND(H$rr<>`"`",H$rr<Warn_SLACompliancePct/100),`"SLA below target -- review dispatch routing. `",`"`")&IF(AND(I$rr<>`"`",I$rr>Warn_CallbackPct/100),`"High callback -- audit rework causes. `",`"`")))"
+    $formulaArr[$i,6] = "=IF(F$rr=`"`",`"`",J$rr+ROW()/100000)"
 }
 $wsQueue.Range($wsQueue.Cells.Item($firstDataRow,6), $wsQueue.Cells.Item($lastDataRow,12)).Formula = $formulaArr
 $wsQueue.Range($wsQueue.Cells.Item($firstDataRow,6), $wsQueue.Cells.Item($lastDataRow,9)).NumberFormat = "0.0%"
 
-# Ranked Top-15 display block (columns N-V), built with LARGE/MATCH/INDEX
+# Ranked Top-25 display block (columns N-V), built with LARGE/MATCH/INDEX
 # 25, not 15. The case study points readers here for "the full list" of the
 # flagged technicians, and a block capped at 15 left ten of them out of the one
 # artefact the sentence promises. The helper table beside it always held all 35;
@@ -380,6 +381,11 @@ foreach ($row in $dashRows) {
     $wsDash.Cells.Item($dr,2).NumberFormat = $row.Fmt
     if ($row.Target -ne "") { $wsDash.Cells.Item($dr,3).Formula = $row.Target; $wsDash.Cells.Item($dr,3).NumberFormat = $row.Fmt }
     if ($row.Warn -ne "")   { $wsDash.Cells.Item($dr,4).Formula = $row.Warn;   $wsDash.Cells.Item($dr,4).NumberFormat = $row.Fmt }
+    # Status in words, the same three the web dashboard uses. A callback rate is good when it is low.
+    if ($row.Target -ne "") {
+        $cmp = $(if ($row.Name -eq "Callback %") { "<=" } else { ">=" })
+        $wsDash.Cells.Item($dr,5).Formula = "=IF(B$dr${cmp}C$dr,`"On target`",IF(B$dr${cmp}D$dr,`"Watch`",`"Off target`"))"
+    }
     $dr++
 }
 # Row positions are looked up BY NAME, never by a hardcoded index.
@@ -487,15 +493,15 @@ $wsRTM.Range($wsRTM.Cells.Item(4,1), $wsRTM.Cells.Item(4,6)).Font.Bold = $true
 
 $rtmData = @(
     @("BR-01","Identify regions/technicians with wasted (underutilized) capacity","UtilizationPct","vw_TechnicianUtilization; KPI_Dashboard","UAT-01: 255/11040 min = 2.31% matches exactly","PASS"),
-    @("BR-02","Flag technicians who are over capacity (burnout/SLA risk)","FlagOverCapacity","vw_PriorityActionQueue; Priority_Action_Queue sheet","Manually verified against technicians exceeding 95% util","PASS"),
+    @("BR-02","Flag technicians who are over capacity (burnout/SLA risk)","FlagOverCapacity","vw_PriorityActionQueue; Priority_Action_Queue sheet","Checked against technician-months above the 95% ceiling in the generated data","PASS"),
     @("BR-03","Quantify rework/quality risk","FirstTimeFixPct, CallbackPct","vw_TechnicianKPIMonthly","UAT-02a/02b: 1 of 2 jobs each -> 50.00% exactly","PASS"),
     @("BR-04","Quantify SLA compliance and its driver (travel/dispatch delay)","SLACompliancePct","vw_RegionKPIMonthly; drill by SLAHours","East Valley 93.2% vs Central 95.3% on 1-hr SLA segment reconciles to raw data","PASS"),
-    @("BR-05","Produce a ranked, actionable worklist","RiskScore, RecommendedAction","vw_PriorityActionQueue; ranked Top-15 block","UAT-04: engineered low-utilization tech correctly flagged","PASS"),
+    @("BR-05","Produce a ranked, actionable worklist","RiskScore, RecommendedAction","vw_PriorityActionQueue; ranked Top-25 block","UAT-04: engineered low-utilization tech correctly flagged","PASS"),
     @("BR-06","No confidential/production data used","N/A (governance)","sql/02_generate_synthetic_data.sql header disclosure","Manual review: no real identifiers anywhere","PASS"),
     @("BR-07","Detect data quality problems before they reach the dashboard","vw_DQ_JobAnomalies","sql/03_data_quality_checks.sql; Data_Quality sheet","UAT-03: deliberately broken row caught by TIMESTAMP_INVERSION","PASS"),
-    @("BR-08","Every KPI reproducible outside the BI tool","N/A (architecture)","usp_GetRegionKPISummary, usp_GetPriorityActionQueue, usp_GetTechnicianScorecard","Manually executed each proc, output matches views","PASS"),
-    @("BR-09","Region rollups reconcile to job-level detail","TotalJobs","vw_RegionKPIMonthly","UAT-05: view count = raw COUNT(*) for the same scope (exact match)","PASS"),
-    @("BR-10","A technician's monthly KPIs must not leak data from other months","FirstTimeFixPct/SLACompliancePct/CallbackPct (technician grain)","vw_TechnicianKPIMonthly","UAT-06a/06b: caught by Excel/SQL cross-check disagreeing -- see data_validation_report.md Sec.5","PASS")
+    @("BR-08","Every KPI reproducible outside the BI tool","N/A (architecture)","usp_GetRegionKPISummary, usp_GetPriorityActionQueue, usp_GetTechnicianScorecard","UAT-08: procedures raise on an invalid month, an invalid TopN and a reversed range","PASS"),
+    @("BR-09","Region rollups reconcile to job-level detail","TotalJobs","vw_RegionKPIMonthly","UAT-09: completed, cancelled and rescheduled jobs sum to TotalJobs","PASS"),
+    @("BR-10","A technician's monthly KPIs must not leak data from other months","FirstTimeFixPct, SLACompliancePct, CallbackPct (technician grain)","vw_TechnicianKPIMonthly","UAT-06a/06b: caught by Excel/SQL cross-check disagreeing -- see data_validation_report.md Sec.5","PASS")
 )
 $rtmArr = New-Object 'object[,]' $rtmData.Count,6
 for ($i=0; $i -lt $rtmData.Count; $i++) { for ($c=0; $c -lt 6; $c++) { $rtmArr[$i,$c] = $rtmData[$i][$c] } }
@@ -511,7 +517,7 @@ $uatData = @(
     @("UAT-01","Utilization % matches hand calculation (255/11040 min)","2.31","2.31","PASS"),
     @("UAT-02a","First-Time-Fix % = 1 of 2 completed jobs","50.00","50.00","PASS"),
     @("UAT-02b","Callback % = 1 of 2 completed jobs","50.00","50.00","PASS"),
-    @("UAT-03","DQ view flags a job with ActualEnd < ActualStart","1","1","PASS"),
+    @("UAT-03","DQ view flags ActualEnd < ActualStart, and clears when corrected","1 then 0","1 then 0","PASS"),
     @("UAT-04","Priority queue flags a technician far below utilization target","1","1","PASS"),
     @("UAT-05","Region monthly job count reconciles to underlying fact rows","matches","matches","PASS"),
     @("UAT-06a","Jan-2025 FTF% = 2 of its own 3 jobs, not pooled with Feb (regression test)","66.67","66.67","PASS"),

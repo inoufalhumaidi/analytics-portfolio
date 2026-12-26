@@ -403,7 +403,7 @@ INSERT INTO dbo.Ref_Reporting (SettingName, SettingValue, [Description]) VALUES
  ('ReportingAsOfDate', '2026-09-30',
   'The date every as-of figure is computed at. Pinned rather than derived from the data so a published number stays reproducible after the next load.'),
  ('AlertVibThreshold', '3.40',
-  'Vibration multiple of a component''s own baseline at which an alert is raised. Set to the LOWEST threshold at which rotor-assembly precision reaches its 75 percent target -- the operating point a programme tuning for trustworthy alerts would actually choose. Lowering it buys lead time and loses precision; that trade-off is the point.'),
+  'Vibration multiple of a component''s own baseline at which an alert is raised. Set one step below the threshold (3.45) at which rotor-assembly precision reaches its 75 percent target -- the operating point a programme tuning for trustworthy alerts would actually choose. Lowering it buys lead time and loses precision; that trade-off is the point.'),
  ('HangarHoursPerWeek', '120.0',
   'Maintenance capacity available to the fleet per week. Changing it re-cuts the action queue, which is how the question "what if we add a bay" gets answered without editing anything.'),
  ('TrailingWindowMonths', '12',

@@ -24,7 +24,7 @@ SQL Server (star schema, reusable views/procs) → Power BI (DAX) → Excel (for
    ```
    Then validate the logic before trusting anything built on top of it:
    ```
-   sqlcmd -S <your_instance> -E -C -i sql/06_uat_test_cases.sql
+   sqlcmd -S <your_instance> -E -C -b -i sql/06_uat_test_cases.sql
    ```
    Expect 12/12. This inserts an isolated test fixture inside a transaction, asserts 12 cases against hand-calculated expected values, prints a PASS/FAIL report, rolls back automatically -- the production dataset is never touched -- and exits non-zero if anything fails or if the suite does not run to completion.
 
@@ -50,7 +50,7 @@ SQL Server (star schema, reusable views/procs) → Power BI (DAX) → Excel (for
    > copied across, and the saved file was reopened from disk and re-checked. See
    > `docs/data_validation_report.md` §8.
 
-4. **Live dashboard.** `dashboard/index.html` is a self-contained interactive dashboard, [live on GitHub Pages](https://inoufalhumaidi.github.io/analytics-portfolio/project-1-ridgeline-field-services/dashboard/); or download it and open it in any browser, with no server or install. Its data was exported from the SQL views into `data_exports/`, and the file follows light or dark mode from your system setting.
+4. **Live dashboard.** `dashboard/index.html` is a self-contained interactive dashboard, [live on GitHub Pages](https://inoufalhumaidi.github.io/analytics-portfolio/project-1-ridgeline-field-services/dashboard/); or download it and open it in any browser, with no server or install. Its data was exported from the SQL views into `data_exports/`, and the file keeps the portfolio's dark forest theme on every system setting.
 
 5. **Case study.** `case_study/Project1_Ridgeline_Case_Study.pdf` — the decision-focused narrative built from everything above.
 
@@ -58,7 +58,7 @@ SQL Server (star schema, reusable views/procs) → Power BI (DAX) → Excel (for
 
 ```
 sql/            Star schema, synthetic data generator, data quality checks, KPI views, stored procs, UAT tests
-excel/          Build_Workbook.ps1 (source of truth) + Ridgeline_KPI_Dashboard.xlsx (generated artifact)
+excel/          Build_Workbook.ps1 (source of truth) + Ridgeline_KPI_Dashboard.xlsx (generated artifact; the published copy adds the final styling)
 powerbi/        Build_PowerBI_Model.ps1 (scripts the data model) + Ridgeline_KPI_Dashboard.pbix + DAX measure library
 dashboard/      Live HTML/JS dashboard
 docs/           Requirements traceability matrix, data validation/profiling report
@@ -69,5 +69,5 @@ case_study/     Case study PDF
 
 - Every KPI threshold lives in one table (`dbo.Ref_KPITargets`), mirrored onto the Excel `Targets` sheet — change a number there and every dashboard, flag, and recommended action recalculates against it.
 - The `Priority_Action_Queue` (both the SQL view and the Excel sheet) outputs a ranked, actionable worklist with a specific recommended action per flagged technician — not just a chart.
-- Every published KPI view has a reusable, parameterized stored procedure wrapper (`sql/05_stored_procedures.sql`) -- the two capacity views underneath them, `vw_TechnicianDailyCapacity` and `vw_TechnicianUtilization`, are inputs rather than outputs and are read through `usp_GetTechnicianScorecard` so the same logic is callable from a scheduled job, a BI tool, or an analyst's ad hoc query without re-deriving it.
+- Every published KPI view has a reusable, parameterized stored procedure wrapper (`sql/05_stored_procedures.sql`) -- the two capacity views underneath them, `vw_TechnicianDailyCapacity` and `vw_TechnicianUtilization`, are inputs rather than outputs and are read through `usp_GetTechnicianScorecard` -- so the same logic is callable from a scheduled job, a BI tool, or an analyst's ad hoc query without re-deriving it.
 - The data quality layer is implemented **twice, independently** — once in SQL (`sql/03_data_quality_checks.sql`) and once in Excel formulas (`Data_Quality` sheet) — and the two are cross-checked against each other rather than assumed to agree.

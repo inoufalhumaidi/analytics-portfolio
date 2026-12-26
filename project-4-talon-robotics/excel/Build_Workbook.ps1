@@ -375,7 +375,7 @@ in
     $q = $made['Verification Queue']
     $q.Range('A1').Value2 = 'VERIFICATION QUEUE -- what to do next, bounded by rig capacity'
     $q.Range('A1').Font.Size = 14; $q.Range('A1').Font.Bold = $true; $q.Range('A1').Font.Color = $Slate
-    $q.Range('A2').Formula = '="Ranked by priority score. The first "&SUM(CalcWithinWeek)&" rows fit inside "&RigHoursPerWeek&" rig hours -- one week. A list of everything outstanding is not a plan."'
+    $q.Range('A2').Formula = '="Ranked by priority score. "&SUM(CalcWithinWeek)&" items fit inside "&RigHoursPerWeek&" rig hours -- one week; items that need a flight are left out. A list of everything outstanding is not a plan."'
     $q.Range('A2').Font.Italic = $true; $q.Range('A2').Font.Color = $GreyTxt
     $qh = @('Rank','Requirement','Subsystem','Type','Priority','Owner','Action','Rig hrs','Airframe hrs','Cumulative rig','This week','What to do')
     for ($i = 0; $i -lt $qh.Count; $i++) { $q.Cells.Item(4, $i + 1).Value2 = $qh[$i] }
@@ -386,9 +386,11 @@ in
         $q.Range("A$rr").Formula = "=$k"
         foreach ($m in @(@('B','RequirementID'),@('C','SubsystemCode'),@('D','ReqType'),@('E','Priority'),
                          @('F','OwnerName'),@('G','ActionCode'),@('H','RigHours'),@('I','AirframeHours'),
-                         @('J','CumulativeRigHours'),@('K','IsThisWeek'),@('L','RecommendedAction'))) {
+                         @('J','CumulativeRigHours'),@('L','RecommendedAction'))) {
             $q.Range("$($m[0])$rr").Formula = "=INDEX(tQueue[$($m[1])],MATCH(`$A$rr,tQueue[PriorityRank],0))"
         }
+        # From the live week boundary, not the published flag, so the column moves with the capacity cell.
+        $q.Range("K$rr").Formula = "=INDEX(CalcWithinWeek,`$A$rr)"
         $q.Range("H$rr").NumberFormat = '0.0'
         $q.Range("I$rr").NumberFormat = '0.0'
         $q.Range("J$rr").NumberFormat = '0.0'
@@ -576,6 +578,13 @@ in
 
     # ------------------------------------------------------------- finalise
     $wb.Worksheets.Item('README').Activate()
+    # Self-locating folder: shipping an absolute path would bake one machine's
+    # directory -- and its username -- into a public file.
+    $ctl.Range('B7').Formula =
+        '=IF(OR(CELL("filename")="",LEFT(CELL("filename"),4)="http"),' +
+        '"Set this cell to the full path of the erp_extracts folder, then Data > Refresh All",' +
+        'LEFT(CELL("filename"),FIND("[",CELL("filename"))-1)&"..\erp_extracts")'
+
     $xl.Calculation = -4105
     $wb.Application.CalculateFullRebuild()
 

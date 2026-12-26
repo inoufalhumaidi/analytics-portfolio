@@ -26,13 +26,13 @@ WHY POWERSHELL AND NOT bcp OR sqlcmd -s","
 
 THE ONE LARGE FILE, AND WHY IT IS HERE
     sensor_features.csv.gz carries one row per monitored component per sortie --
-    about 85,000 rows. It is the only extract a reader could reasonably object
+    83,520 rows. It is the only extract a reader could reasonably object
     to on size, and it is included deliberately: without it the degradation
     model is not reproducible by anyone who does not have the database, and an
     unreproducible model in a portfolio is a screenshot.
 
     It is the only gzipped file. pandas reads .csv.gz with no change to the
-    reading code; the other sixteen stay plain so a reviewer can open them by
+    reading code; the other eighteen stay plain so a reviewer can open them by
     double-clicking.
 
 DATA DISCLOSURE: Meridian UAV Services is fictional; all data is synthetic. No
@@ -77,13 +77,13 @@ function Invoke-Extract {
     <#
     Only one extract is compressed, and only because of its size.
 
-    sensor_features is 85,000 rows and lands at 11 MB uncompressed even after
+    sensor_features is 83,520 rows and lands at about 20 MB uncompressed even after
     the decimals are narrowed -- large enough to make a repository unpleasant to
-    clone for the sake of one file. gzip takes it under 2 MB and pandas reads
+    clone for the sake of one file. gzip takes it to about 4 MB and pandas reads
     .csv.gz transparently, with no change to the reading code.
 
     Nothing else is compressed. A reviewer should be able to open the other
-    sixteen files by double-clicking them.
+    eighteen files by double-clicking them.
     #>
     if ($Compress) {
         $gz = "$target.gz"
@@ -324,8 +324,7 @@ precision the sensor does not have, and a model fitted on that fourth digit is
 fitting the generator's arithmetic rather than the degradation. Three decimals
 on a ratio and two on an hour figure is past anything the instrument resolves.
 
-It also takes the file from 21 MB to 11 MB, which is a happy side effect and
-not the reason.
+It also makes the file smaller, which is a happy side effect and not the reason.
 #>
 $total += Invoke-Extract -Compress -FileName 'sensor_features.csv' -Description 'per-sortie condition monitoring + rolling features' -Sql @"
 SELECT InstallKey, ComponentSerial, ComponentCode, LeadTimeFlightHours, TailNumber, BaseCode,

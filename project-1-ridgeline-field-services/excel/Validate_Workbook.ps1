@@ -55,7 +55,7 @@ $wsDash.Range("B4").Value2 = "South Metro"
 $wsDash.Range("B5").Value2 = 2025
 $wsDash.Range("B6").Value2 = 12
 $excel.CalculateFullRebuild()
-for ($r=9; $r -le 17; $r++) {
+for ($r=9; $r -le 18; $r++) {
     $name = $wsDash.Cells.Item($r,1).Value2
     $val = $wsDash.Cells.Item($r,2).Value2
     Write-Host "$name = $val"

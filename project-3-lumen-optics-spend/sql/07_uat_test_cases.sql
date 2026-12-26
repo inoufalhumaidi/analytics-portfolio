@@ -275,8 +275,8 @@ UAT-13  The vendor scorecard ties back to line level.
 --------------------------------------------------------------------------- */
 DECLARE @vendorSpend DECIMAL(18,2) = (SELECT SUM(TotalSpend) FROM dbo.fn_VendorScorecard('2025-12-31'));
 -- The scorecard reports COMMITTED spend -- every non-duplicate line, whether
--- delivered yet or not -- while acceptance and the cost index are computed only
--- over what has actually arrived. The earlier form of this test compared
+-- delivered yet or not -- while acceptance is computed only over what has
+-- actually arrived. The earlier form of this test compared
 -- against received lines only and failed on its own premise, not on the code.
 DECLARE @lineSpend DECIMAL(18,2) = (
     SELECT SUM(c.ExtendedPrice) FROM dbo.fn_POLineCost('2025-12-31') c

@@ -95,16 +95,16 @@ EXPECTED_CARDS = {
         "Must-ship requirements ready to ship": "51.96%",                # CS l.27, RM l.19
         "The gap": "41.90 points",                                       # CS l.28, RM l.20
         "Must-ship without current, admissible evidence": "135 of 281",  # CS l.286 (Rec 1)
-        "Stale verification": "24.48%",                                  # CS l.131, RM l.266
-        "Policy compliance": "77.45%",                                   # CS l.192, RM l.267
-        "Critical RAID items open": "9",                                 # RM l.269
+        "Stale verification": "24.48%",                                  # CS l.131, RM l.276
+        "Policy compliance": "77.45%",                                   # CS l.192, RM l.277
+        "Critical RAID items open": "9",                                 # RM l.279
     },
     "Tested is not verified": {
         "Never tested": "18",                                            # CS l.125
         "Evidence overtaken by change": "95",                            # CS l.130
         "Evidence that never counted": "113",                            # CS l.132, l.166
-        "Passed below the required level": "110",                        # CS l.182, RM l.126
-        "Passed by their own owner": "20",                               # CS l.184, RM l.128
+        "Passed below the required level": "110",                        # CS l.182, RM l.128
+        "Passed by their own owner": "20",                               # CS l.184, RM l.130
         "Policy compliance": "77.45%",                                   # CS l.192
     },
     "Where the gap is": {
@@ -114,31 +114,31 @@ EXPECTED_CARDS = {
     },
     "The verification queue": {
         "Outstanding requirements": "226",                               # CS l.41, l.222
-        "In the first rig week": "69",                                   # CS l.43 "Sixty-nine", l.226; RM l.140
-        "Rig hours to clear": "425.0",                                   # CS l.41, l.226 "425"; RM l.271 "425.0"
-        "Rig-weeks to clear": "2.4",                                     # CS l.42, l.226; RM l.140, l.271
-        "Airframe hours to clear": "272.0",                              # CS l.42, l.227 "272"; RM l.272 "272.0"
-        "Flights": "34",                                                 # CS l.42, l.227; RM l.141, l.272
+        "In the first rig week": "69",                                   # CS l.43 "Sixty-nine", l.226; RM l.142
+        "Rig hours to clear": "425.0",                                   # CS l.41, l.226 "425"; RM l.281 "425.0"
+        "Rig-weeks to clear": "2.4",                                     # CS l.42, l.226; RM l.142, l.281
+        "Airframe hours to clear": "272.0",                              # CS l.42, l.227 "272"; RM l.282 "272.0"
+        "Flights": "34",                                                 # CS l.42, l.227; RM l.143, l.282
     },
     "Can the answer be trusted?": {
-        "Must-ship resting on flagged data": "1.779%",                   # CS l.265, RM l.192, l.247, l.250
-        "Gate tolerance": "2.000%",                                      # CS l.265, RM l.192; sql/04 l.301
-        "Critical RAID items open": "9",                                 # RM l.269
-        "Open RAID items overdue": "57.78%",                             # CS l.292, RM l.270
+        "Must-ship resting on flagged data": "1.779%",                   # CS l.265, RM l.194, l.254, l.257
+        "Gate tolerance": "2.000%",                                      # CS l.265, RM l.194; sql/04 l.301
+        "Critical RAID items open": "9",                                 # RM l.279
+        "Open RAID items overdue": "57.78%",                             # CS l.292, RM l.280
         "Due before they were raised": "7",                              # CS l.276 "Seven", l.292
     },
 }
 
 # A card showing a board metric must carry the status the README board gives
-# it (RM l.262-270), so a colour cannot contradict the thresholds beside it.
+# it (RM l.272-280), so a colour cannot contradict the thresholds beside it.
 EXPECTED_COLOURS = {
-    "Complete or ready?": {"Must-ship requirements ready to ship": "Red",   # RM l.264
-                           "Stale verification": "Amber",                   # RM l.266 (T15/W30, 24.48)
-                           "Policy compliance": "Red",                      # RM l.267
-                           "Critical RAID items open": "Red"},              # RM l.269
-    "Tested is not verified": {"Policy compliance": "Red"},                 # RM l.267
-    "Can the answer be trusted?": {"Critical RAID items open": "Red",       # RM l.269
-                                   "Open RAID items overdue": "Red"},       # RM l.270
+    "Complete or ready?": {"Must-ship requirements ready to ship": "Red",   # RM l.274
+                           "Stale verification": "Amber",                   # RM l.276 (T15/W30, 24.48)
+                           "Policy compliance": "Red",                      # RM l.277
+                           "Critical RAID items open": "Red"},              # RM l.279
+    "Tested is not verified": {"Policy compliance": "Red"},                 # RM l.277
+    "Can the answer be trusted?": {"Critical RAID items open": "Red",       # RM l.279
+                                   "Open RAID items overdue": "Red"},       # RM l.280
 }
 COLOUR_NAMES = {"#c00000": "Red", "#bf8f00": "Amber", "#548235": "Green", "#808080": "Grey"}
 
@@ -197,7 +197,7 @@ EXPECTED_TEXT = {
     ],
     "Tested is not verified": [
         "3.5% of 519",                                    # CS l.125 "18 requirements -- 3.5%", l.32
-        "together they are the 113",                      # CS l.185-186, RM l.129
+        "together they are the 113",                      # CS l.185-186, RM l.131
         "Schedule the 110 under-levelled requirements explicitly",   # CS l.290 (Rec 5)
         "62 need a rig slot and 12 a flight",             # CS l.290
         "91 need a test written first",                   # CS l.290
@@ -243,8 +243,8 @@ EXPECTED_BOARD = {
     "WorkItemCompletionPct": "93.86", "CriticalRAIDOpen": "9",
     "OverdueRAIDPct": "57.78", "RigHoursOutstanding": "425.0", "AirframeHoursOutstanding": "272.0",
 }
-EXPECTED_BOARD_NOTES = {"RigHoursOutstanding": "2.4 rig-weeks",      # RM l.271
-                        "AirframeHoursOutstanding": "34 flights"}    # RM l.272
+EXPECTED_BOARD_NOTES = {"RigHoursOutstanding": "2.4 rig-weeks",      # RM l.281
+                        "AirframeHoursOutstanding": "34 flights"}    # RM l.282
 
 # CS Finding 1 table, l.118-123: state -> (requirements, of which must-ship).
 EXPECTED_STATES = {
@@ -377,8 +377,14 @@ for node in tree.body:  # module-level NAME = literal, and A, B = x, y
             continue
         values = [values] if len(names) == 1 else list(values)
         constants.update({n.id: v for n, v in zip(names, values) if isinstance(n, ast.Name)})
-extra = imported - {"__future__", "pathlib", "pandas", "streamlit"}
-check("app.py imports only pandas and streamlit (no SQL driver, no chart library)",
+# brand.py is presentation only. It is held to the same rule, so nothing arrives through it.
+for node in ast.walk(ast.parse((HERE / "brand.py").read_text(encoding="utf-8"))):
+    if isinstance(node, ast.Import):
+        imported |= {a.name.split(".")[0] for a in node.names}
+    elif isinstance(node, ast.ImportFrom):
+        imported.add((node.module or "").split(".")[0])
+extra = imported - {"__future__", "pathlib", "pandas", "streamlit", "brand"}
+check("app.py and brand.py import only pandas and streamlit (no SQL driver, no chart library)",
       not extra, f"also imports {sorted(extra)}")
 
 pins = [ln.strip() for ln in (HERE / "requirements.txt").read_text().splitlines()
@@ -537,7 +543,7 @@ for label, expect in SCREENS:
               f"app lists {len(week_rows(moved))} rows")
         check(f"  ...at 360 the week card reads {len(want)}", after.get("In the first rig week") == str(len(want)),
               f"rendered {after.get('In the first rig week')!r}")
-        check("  ...at 360 rig-weeks are 425.0 / 360 = 1.2",                 # 425.0: RM l.271
+        check("  ...at 360 rig-weeks are 425.0 / 360 = 1.2",                 # 425.0: RM l.281
               after.get("Rig-weeks to clear") == f"{425.0 / 360:.1f}", f"rendered {after.get('Rig-weeks to clear')!r}")
         check("  ...at 360 the airframe work and the queue do not move (272.0 h, 34 flights, 226)",
               (after.get("Airframe hours to clear"), after.get("Flights"), after.get("Outstanding requirements"))

@@ -134,40 +134,7 @@ figure is computed from its components as published, not from their unrounded in
 
 ---
 
-### 3f. Three defects found by building the web demo (2026-09-29) — fixed
-
-The Streamlit demo had to reproduce every case-study figure from the committed extracts alone,
-which is a stricter reading than any earlier check made. It found two more instances of the
-rounding class in 3.4, and a routing rule that held only by coincidence.
-
-- **`PaperCollectionsGap` subtracted the unrounded CEIs.** At 2024-06 the view published a gap of
-  **0.74** beside `CEI_Book` 71.80 and `CEI_Cash` 71.05; a reader subtracting got 0.75, which is
-  what the case study printed. Also 2025-04, -06 and -08. It is now the difference of the two CEIs
-  as published.
-- **The DSO bridge left a 0.01 residual in five months.** `LatenessDays` was rounded on its own, so
-  granted + dispute + lateness missed classic DSO by a cent at 2024-06, 2024-08, 2025-02, 2025-03
-  and 2025-05. It is now the published total less the two published parts, as `AvgDaysDelinquent`
-  is. **UAT-04 checked one date, 2025-12-31, where the residual happened to be zero**; it now
-  checks every month-end.
-- **An account that had already paid could reach a collector's call list.** The rule that
-  `APPLY_CASH` accounts are never called was not in the view: they were ranked for call slots like
-  any other account, and at 2025-12-31 none happened to rank high enough. At 2025-06-30 and
-  2025-07-31, C0095 — cash banked, recommended action *"Do not call"* — was on its collector's
-  list. **UAT-20 also checked only 2025-12-31.** The view now ranks `APPLY_CASH` accounts last
-  within their collector and keeps them off the list outright, and UAT-20 checks every month-end:
-  0 of 688 `APPLY_CASH` account-months. At the reporting date the list is unchanged (the same 65
-  accounts); only the collector ranks below them moved.
-
-Each widened test failed on the old SQL before the fix went in. All figures quoted in the case
-study at 2025-12 are unchanged.
-
-A fourth, latent, was fixed on 2026-09-30: the trailing-twelve-month weighted average terms and
-billing lag used `BETWEEN DATEADD(MONTH, -12, @AsOf) AND @AsOf`, inclusive at both ends, so each
-window was 366 days and consecutive month-ends shared a day. The window now starts the day after.
-No quoted figure moves: at 2025-12 terms are still 46.68 days and lag 1.78; across the 23
-month-ends, terms move by at most 0.02 days in five months and lag by 0.01 in one.
-
-### 3e. Four defects found in a later review (2026-09-19)
+### 3.5 Four defects found in a later review (2026-09-19)
 
 This project was reviewed last of the three, after the same review had found a wrong headline
 figure in each of the other two. All four findings below are things that were true of the shipped
@@ -200,7 +167,7 @@ acts on. Restated as *"One account over limit at 106%; three above the 80% targe
 `ELSE 0`, and it is produced by subtracting two non-negative quantities. No arithmetic error in
 between can violate either.
 
-That is the precise failure this case was written to catch — §3 above records an earlier defect
+That is the precise failure this case was written to catch — `sql/05_kpi_views.sql` records an earlier defect
 where raw disputed dollars were subtracted from a risk-weighted total, mixing units and driving the
 figure negative. With the floor in place that defect would now be **absorbed**, silently demoting
 the worst-affected accounts to the bottom of the call list rather than showing a negative number.
@@ -227,6 +194,39 @@ the workbook follows it while the validator keeps comparing against the old numb
 each figure from SQL at runtime **and** separately checks SQL against the published value, so
 "Excel disagrees with SQL" and "SQL has moved since the documents were written" are reported as the
 different problems they are.
+
+### 3.6 Three defects found by building the web demo (2026-09-29) — fixed
+
+The Streamlit demo had to reproduce every case-study figure from the committed extracts alone,
+which is a stricter reading than any earlier check made. It found two more instances of the
+rounding class in 3.4, and a routing rule that held only by coincidence.
+
+- **`PaperCollectionsGap` subtracted the unrounded CEIs.** At 2024-06 the view published a gap of
+  **0.74** beside `CEI_Book` 71.80 and `CEI_Cash` 71.05; a reader subtracting got 0.75, which is
+  what the case study printed. Also 2025-04, -06 and -08. It is now the difference of the two CEIs
+  as published.
+- **The DSO bridge left a 0.01 residual in five months.** `LatenessDays` was rounded on its own, so
+  granted + dispute + lateness missed classic DSO by a cent at 2024-06, 2024-08, 2025-02, 2025-03
+  and 2025-05. It is now the published total less the two published parts, as `AvgDaysDelinquent`
+  is. **UAT-04 checked one date, 2025-12-31, where the residual happened to be zero**; it now
+  checks every month-end.
+- **An account that had already paid could reach a collector's call list.** The rule that
+  `APPLY_CASH` accounts are never called was not in the view: they were ranked for call slots like
+  any other account, and at 2025-12-31 none happened to rank high enough. At 2025-06-30 and
+  2025-07-31, C0095 — cash banked, recommended action *"Do not call"* — was on its collector's
+  list. **UAT-20 also checked only 2025-12-31.** The view now ranks `APPLY_CASH` accounts last
+  within their collector and keeps them off the list outright, and UAT-20 checks every month-end:
+  0 of 688 `APPLY_CASH` account-months. At the reporting date the list is unchanged (the same 65
+  accounts); only the collector ranks below them moved.
+
+Each widened test failed on the old SQL before the fix went in. All figures quoted in the case
+study at 2025-12 are unchanged.
+
+A fourth, latent, was fixed on 2026-09-30: the trailing-twelve-month weighted average terms and
+billing lag used `BETWEEN DATEADD(MONTH, -12, @AsOf) AND @AsOf`, inclusive at both ends, so each
+window was 366 days and consecutive month-ends shared a day. The window now starts the day after.
+No quoted figure moves: at 2025-12 terms are still 46.68 days and lag 1.78; across the 23
+month-ends, terms move by at most 0.02 days in five months and lag by 0.01 in one.
 
 ---
 
@@ -268,7 +268,8 @@ suppress it.
 ### Two design points in this table
 
 **`CountsTowardExposure` stops double counting.** An earlier version summed `AmountAtRisk` across
-every check and reported $954k of mis-statement against a true $381k. Each defect now carries an
+every check and reported $954k of mis-statement against a true $381k, on the data as it stood then
+(the true figure today is $371,040). Each defect now carries an
 `ImpactClass`, and only the check that actually mis-states the balance contributes to the total.
 The threshold is a percentage of open AR rather than a fixed dollar figure, because an absolute
 threshold silently tightens or loosens as the book grows.
@@ -394,14 +395,14 @@ verified by `sql/08_uat_test_cases.sql`, **25 of 25 passing**.
 ## 9. How to reproduce this report
 
 ```bash
-sqlcmd -S <server> -E -d master    -i sql/01_create_schema.sql
-sqlcmd -S <server> -E -d master    -i sql/02_generate_synthetic_data.sql
-sqlcmd -S <server> -E -d VantageAR -i sql/03_core_views.sql
-sqlcmd -S <server> -E -d VantageAR -i sql/04_data_quality_checks.sql
-sqlcmd -S <server> -E -d VantageAR -i sql/05_kpi_views.sql
-sqlcmd -S <server> -E -d VantageAR -i sql/06_dso_bridge.sql
-sqlcmd -S <server> -E -d VantageAR -i sql/07_stored_procedures.sql
-sqlcmd -S <server> -E -d VantageAR -i sql/08_uat_test_cases.sql     # expect 25/25
+sqlcmd -S <server> -E -C -d master    -i sql/01_create_schema.sql
+sqlcmd -S <server> -E -C -d master    -i sql/02_generate_synthetic_data.sql
+sqlcmd -S <server> -E -C -d VantageAR -i sql/03_core_views.sql
+sqlcmd -S <server> -E -C -d VantageAR -i sql/04_data_quality_checks.sql
+sqlcmd -S <server> -E -C -d VantageAR -i sql/05_kpi_views.sql
+sqlcmd -S <server> -E -C -d VantageAR -i sql/06_dso_bridge.sql
+sqlcmd -S <server> -E -C -d VantageAR -i sql/07_stored_procedures.sql
+sqlcmd -S <server> -E -C -d VantageAR -i sql/08_uat_test_cases.sql     # expect 25/25
 
 powershell erp_extracts/Export_Extracts.ps1
 powershell excel/Build_Workbook.ps1

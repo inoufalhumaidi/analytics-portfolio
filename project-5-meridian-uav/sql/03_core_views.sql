@@ -57,7 +57,7 @@ THE @AsOfDate DISCIPLINE
     Every function here takes @AsOfDate and must use it for EVERY output it
     returns. Project 4 shipped a function that accepted the parameter and
     answered about 'now' for one of its metrics; the trend chart drawn from it
-    was a flat line for twenty months and looked plausible. A function that
+    was a flat line for ten months and looked plausible. A function that
     offers a point-in-time parameter and ignores it for one column is worse than
     one that never offered it, because the caller has no way to tell.
 

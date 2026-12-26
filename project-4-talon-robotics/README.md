@@ -30,7 +30,7 @@ Both figures are correct. Only one of them is about shipping.
 about **one build**. If a requirement passed on build 62 and its subsystem changed in build 71, the
 requirements tool still says Verified — and it is describing code that has since been replaced. Of
 519 baselined requirements, 96.53% have passing evidence somewhere in their history, and a quarter
-of that evidence has been overtaken by change.
+of the evidence that meets policy has been overtaken by change.
 
 **And the gap sits where the design is still moving:**
 
@@ -59,16 +59,18 @@ project-4-talon-robotics/
 │   └── 07_uat_test_cases.sql         25 acceptance tests; raises and stops on failure
 ├── erp_extracts/                     12 CSVs (2,199 rows) + the scripts that write and check them
 ├── excel/
-│   ├── Build_Workbook.ps1            builds the control from the extracts
+│   ├── Build_Workbook.ps1            builds the control from the extracts (same content, plainer styling)
 │   ├── Validate_Workbook.ps1         reopens it, recalculates, reads the values back
 │   └── Talon_Readiness_Control.xlsx  the operational control
 ├── powerbi/
 │   ├── Build_PowerBI_Model.ps1       scripts the model into a live Desktop session (AMO/TOM)
 │   ├── Validate_PowerBI_Model.ps1    queries the model in DAX and reconciles 30 figures
-│   └── DAX_Measures.md               the semantic model and every measure,
-│                                     with the reasoning
+│   ├── DAX_Measures.md               the semantic model and every measure,
+│   │                                 with the reasoning
+│   └── Talon_Readiness_Model.pbix    the report: five pages on 12 tables, 9 relationships, 54 measures
 ├── streamlit/
 │   ├── app.py                        the web demo: five screens, each ending in a decision
+│   ├── brand.py                      the shared look of the four apps (presentation only)
 │   ├── validate_app.py               runs every screen and checks every figure it shows
 │   └── requirements.txt              what the web demo installs (pinned)
 ├── docs/
@@ -170,7 +172,7 @@ computed in Excel**: work-item completion with `COUNTIF` over the work-item extr
 with `COUNTIFS` over the requirement extract. A comparison in which one side is copied from the
 other tool proves nothing about either.
 
-All **16** validation checks reconcile against SQL. Change *Rig hours per week* on the Control sheet
+All **17** validation checks reconcile against SQL. Change *Rig hours per week* on the Control sheet
 and the queue re-bounds itself — the "what if we add a rig" question answered without editing
 anything.
 
@@ -181,7 +183,7 @@ LibreOffice.
 
 ## The Power BI model
 
-`powerbi/Build_PowerBI_Model.ps1` scripts 12 tables, 9 relationships and **53 DAX measures** into a
+`powerbi/Build_PowerBI_Model.ps1` scripts 12 tables, 9 relationships and **54 DAX measures** into a
 running Desktop session through the local Analysis Services engine. `Validate_PowerBI_Model.ps1`
 then queries the model **in DAX** and reconciles **30 of 30** figures against SQL.
 
@@ -190,6 +192,11 @@ population, the two stale buckets must be mutually exclusive, each subsystem's s
 between the two buckets exactly as SQL splits them, and readiness is reconciled for **all eight
 subsystems individually**. A headline can agree while every cut beneath it is wrong — Project
 3 shipped a measure that was right for the one vendor anyone checked and wrong for the other 35.
+
+The report has five pages: Can we ship?, Where the gap is, What to do next, Evidence quality and
+RAID. The first opens on must-ship requirements, and its slicers move the verification-state bar but
+never the three headline cards, so the published 93.86% and 51.96% stay on the page whatever is
+selected.
 
 ---
 
@@ -212,7 +219,7 @@ own owner is accurate data recording a practice that should not have happened.
 ## Defects worth reading about
 
 **A function that took an as-of parameter and ignored it.** `usp_ReadinessTrend` drew a flat line:
-work-item completion read 93.86% at every build across twenty months of a programme that was
+work-item completion read 93.86% at every build across ten months of a programme that was
 demonstrably closing items throughout. `fn_ReadinessKPI` accepted `@AsOfDate` and used it for every
 metric except work items. A function that offers a point-in-time parameter and answers about *now*
 for one output is worse than one that never offered it.
@@ -235,14 +242,14 @@ Full write-ups in [docs/data_validation_report.md](docs/data_validation_report.m
 ## Running it
 
 ```bash
-sqlcmd -S <server> -E -d master        -i sql/01_create_schema.sql
-sqlcmd -S <server> -E -d TalonDelivery -i sql/02_generate_synthetic_data.sql
-sqlcmd -S <server> -E -d TalonDelivery -i sql/03_core_views.sql
-sqlcmd -S <server> -E -d TalonDelivery -i sql/04_data_quality_checks.sql
-sqlcmd -S <server> -E -d TalonDelivery -Q "EXEC dbo.usp_RunDataQualityChecks"   # the gate
-sqlcmd -S <server> -E -d TalonDelivery -i sql/05_kpi_views.sql
-sqlcmd -S <server> -E -d TalonDelivery -i sql/06_stored_procedures.sql
-sqlcmd -S <server> -E -d TalonDelivery -i sql/07_uat_test_cases.sql     # expect 25/25
+sqlcmd -S <server> -E -C -d master        -i sql/01_create_schema.sql
+sqlcmd -S <server> -E -C -d TalonDelivery -i sql/02_generate_synthetic_data.sql
+sqlcmd -S <server> -E -C -d TalonDelivery -i sql/03_core_views.sql
+sqlcmd -S <server> -E -C -d TalonDelivery -i sql/04_data_quality_checks.sql
+sqlcmd -S <server> -E -C -b -d TalonDelivery -Q "EXEC dbo.usp_RunDataQualityChecks"   # the gate
+sqlcmd -S <server> -E -C -d TalonDelivery -i sql/05_kpi_views.sql
+sqlcmd -S <server> -E -C -d TalonDelivery -i sql/06_stored_procedures.sql
+sqlcmd -S <server> -E -C -d TalonDelivery -i sql/07_uat_test_cases.sql     # expect 25/25
 
 powershell erp_extracts/Validate_Extracts.ps1                           # expect 12/12: the committed CSVs are what SQL produces
 powershell erp_extracts/Export_Extracts.ps1
@@ -256,6 +263,9 @@ powershell powerbi/Validate_PowerBI_Model.ps1                           # expect
 python streamlit/validate_app.py                                        # expect 145/145; reads only the extracts
 streamlit run streamlit/app.py
 ```
+
+The PowerShell scripts connect to `localhost\TEW_SQLEXPRESS`. Change the server name at the top of each
+script to your own instance.
 
 **The gate is a separate step.** `04_data_quality_checks.sql` *creates* `usp_RunDataQualityChecks`; it does not run it. Executing the procedure is what applies the tolerance — it passes here at **1.779% against 2.000%**.
 

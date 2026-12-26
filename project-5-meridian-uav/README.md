@@ -46,9 +46,9 @@ The maintenance system has it down for replacement in about three weeks.
 | Coastal | **1.1741** | 100.00% | 84.62% | 17.86% |
 
 Read the first numeric column and the rest follows. **The Academy is the one to look at twice**: it
-flies the lightest payloads and the fewest hours in the fleet, and has the worst stress compliance of
-the four — because circuit training produces landings rather than airborne time, and landings are
-what its stress total is made of.
+flies the lightest payloads and the fewest hours in the fleet, and has the widest gap between the
+two measures of any base (42.31 points). Circuit training produces landings rather than airborne
+time, and landings supply 38% of its stress, against under 5% at every other base.
 
 ---
 
@@ -73,7 +73,8 @@ The cause is one threshold across two different degradation shapes:
 
 The motor-controller alarm is almost never wrong and almost never useful. Retuning it to **2.05×**
 takes it to **93.20% actionable at 75.18% precision** — **87 more failures caught in time, for
-nothing**. Fleet-wide: **37.81% → 66.43% actionable** for six points of precision.
+31 more false alarms and no new hardware**. Fleet-wide, with the rotor alarm nudged to 3.45×:
+**37.81% → 66.43% actionable** for six points of precision.
 
 **Is the warning actually there?** Tested, not assumed. A model over the *same telemetry* reaches
 92.22% actionable at 75.63% precision, so the information exists and the deployed rule discards it.
@@ -104,15 +105,16 @@ project-5-meridian-uav/
 │   └── outputs/                      metrics, sweeps and three figures
 ├── streamlit/
 │   ├── app.py                        five screens, each ending in a decision
+│   ├── brand.py                      the shared look of the four apps (presentation only)
 │   ├── requirements.txt              what the live demo installs (pinned; Cloud reads this one)
 │   └── validate_app.py               runs every screen headlessly; checks SQL/CSV parity value by value
 ├── excel/
-│   ├── Build_Workbook.ps1            builds the control from the extracts
+│   ├── Build_Workbook.ps1            builds the control from the extracts (same content, plainer styling)
 │   ├── Validate_Workbook.ps1         reopens it and asserts the controls change the answer
 │   └── Meridian_Fleet_Control.xlsx   the operational control
 ├── docs/
 │   ├── data_validation_report.md     what was tested, what broke, what was retained
-│   └── requirements_traceability_matrix.md   52 requirements traced to tests that can fail
+│   └── requirements_traceability_matrix.md   52 requirements, each traced to a check or a review
 └── case_study/
     └── Meridian_UAV_Predictive_Maintenance_Case_Study.{md,pdf}
 ```
@@ -174,13 +176,13 @@ regenerating under a deliberately changed object catalog.
 ## Running it
 
 ```bash
-sqlcmd -S <server> -E -d master      -i sql/01_create_schema.sql
-sqlcmd -S <server> -E -d MeridianUAV -i sql/02_generate_synthetic_data.sql
-sqlcmd -S <server> -E -d MeridianUAV -i sql/03_core_views.sql
-sqlcmd -S <server> -E -d MeridianUAV -i sql/04_data_quality_checks.sql
-sqlcmd -S <server> -E -d MeridianUAV -i sql/05_kpi_views.sql
-sqlcmd -S <server> -E -d MeridianUAV -i sql/06_stored_procedures.sql
-sqlcmd -S <server> -E -d MeridianUAV -i sql/07_uat_test_cases.sql      # expect 35/35
+sqlcmd -S <server> -E -C -d master      -i sql/01_create_schema.sql
+sqlcmd -S <server> -E -C -d MeridianUAV -i sql/02_generate_synthetic_data.sql
+sqlcmd -S <server> -E -C -d MeridianUAV -i sql/03_core_views.sql
+sqlcmd -S <server> -E -C -d MeridianUAV -i sql/04_data_quality_checks.sql
+sqlcmd -S <server> -E -C -d MeridianUAV -i sql/05_kpi_views.sql
+sqlcmd -S <server> -E -C -d MeridianUAV -i sql/06_stored_procedures.sql
+sqlcmd -S <server> -E -C -d MeridianUAV -i sql/07_uat_test_cases.sql      # expect 35/35
 
 powershell data_exports/Export_Extracts.ps1                            # ~6 min, 19 files
 powershell excel/Build_Workbook.ps1
@@ -218,7 +220,7 @@ not prove it moves correctly.**
 
 **A hard-coded loop bound that argued against the finding.** The wear simulation was capped at six
 component generations — generous against a 150-hour interval, and wrong for exactly the aircraft the
-project is about. A mountain airframe needs about nine. Generation seven was created and never
+project is about. A mountain airframe needs up to eight. Generation seven was created and never
 closed, so those parts sat permanently fitted with their life exhausted and never failed,
 **suppressing failures precisely on the high-stress airframes.**
 
@@ -263,5 +265,5 @@ passed over.
 | Prediction precision | 81.56% | 75.00 | Green |
 | Prediction recall | 98.26% | 80.00 | Green |
 
-The two green figures on the board are the two that measure whether a prediction was *correct*. The
+Two of the three green figures on the board measure whether a prediction was *correct*. The
 red one beside them measures whether it was *early enough to use*.

@@ -62,9 +62,10 @@ DELIBERATE BEHAVIOUR PLANTED HERE
     P3  AIRDATA has a Weibull shape of ~1.05 -- effectively random failure. It
         is in the fleet deliberately as an honest negative: condition
         monitoring and scheduled replacement both earn almost nothing on it.
-    P4  TRAINING accrues most of its damage from LANDINGS rather than airborne
-        time, so the academy airframes look like the lightest-used fleet on the
-        hour meter and are among the hardest worn once cycles are counted.
+    P4  TRAINING accrues far more of its damage from LANDINGS than any other
+        profile (about 48%, against 18% for URBAN and under 8% for the rest), so the academy
+        airframes look like the lightest-used fleet on the hour meter and are
+        among the hardest worn once cycles are counted.
         NOTE: the cycle penalty is per PROFILE, not per component -- see the
         comment on Ref_StressModel in 01. Differences between component types
         come from their Weibull shapes, not from a landing-gear-specific term.
@@ -389,8 +390,8 @@ GO
 -- Nothing here says "make Highland worse". Highland is worse because of the
 -- work it flies, and an hour-based interval cannot see the difference.
 --
--- The loop advances every position in the fleet by ONE GENERATION per pass, so
--- six passes cover the reporting window regardless of fleet size.
+-- The loop advances every position in the fleet by ONE GENERATION per pass, and
+-- runs until a pass closes nothing.
 -- =============================================================================
 IF OBJECT_ID('tempdb..#Pos') IS NOT NULL DROP TABLE #Pos;
 
@@ -470,8 +471,8 @@ The loop runs until a pass closes nothing, NOT for a fixed number of passes.
 This was originally capped at six, which looked generous -- a 150-hour interval
 against roughly 560 flight hours per airframe is under four replacements. It is
 wrong for exactly the airframes this project is about: a mountain airframe
-accrues stress at 2.15x, burns a rotor set every ~69 flight hours, and needs
-seven generations -- one more than the cap allowed. Capping at six left generation seven created but never
+accrues stress at 2.15x, burns a rotor set every ~69 flight hours, and needs up
+to eight generations -- two more than the cap allowed. Capping at six left generation seven created but never
 closed, so those components sat permanently fitted with their stress life long
 exhausted and never failed.
 

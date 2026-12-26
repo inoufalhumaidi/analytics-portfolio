@@ -1,7 +1,7 @@
 # Project 3 — Lumen Optics Manufacturing: Photonics Spend Scorecard
 
 **Our purchase prices are flat or falling and every variance report is green — so why is material
-cost per accepted unit rising, and which supplier–part combinations should sourcing renegotiate
+cost per accepted unit not falling with the market, and which supplier–part combinations should sourcing renegotiate
 first?**
 
 *Stack: T-SQL (SQL Server) · Power BI (DAX) · Excel · Streamlit*
@@ -63,7 +63,7 @@ project-3-lumen-optics-spend/
 │   └── 07_uat_test_cases.sql         21 acceptance tests; raises and stops on failure
 ├── erp_extracts/                     11 CSVs (6,803 rows) + the scripts that write and check them
 ├── excel/
-│   ├── Build_Workbook.ps1            builds the workbook from the extracts
+│   ├── Build_Workbook.ps1            builds the workbook from the extracts (same content, plainer styling)
 │   ├── Validate_Workbook.ps1         opens it, recalculates, reads the values back
 │   └── Lumen_Spend_Scorecard.xlsx    the operational control
 ├── powerbi/
@@ -71,9 +71,10 @@ project-3-lumen-optics-spend/
 │   ├── Validate_PowerBI_Model.ps1    queries the model in DAX and reconciles 34 figures against SQL
 │   ├── DAX_Measures.md               the semantic model and every measure,
 │   │                                 with the reasoning
-│   └── Lumen_Spend_Scorecard.pbix    the built model (10 tables, 10 relationships, 69 measures)
+│   └── Lumen_Spend_Scorecard.pbix    the report: five pages on 10 tables, 10 relationships, 69 measures
 ├── streamlit/
 │   ├── app.py                        the web demo: six screens, each ending in a decision
+│   ├── brand.py                      the shared look of the four apps (presentation only)
 │   ├── validate_app.py               runs every screen and checks every figure it shows
 │   └── requirements.txt              what the web demo installs (pinned)
 ├── docs/
@@ -192,6 +193,11 @@ against the SQL that produces them — including the cost index for every vendor
 each buyer's queue pairs and this-quarter opportunity, and all 185 queue rows with their ranks.
 **34 of 34 reconcile.**
 
+The report has five pages: Overview, Erosion Detail, Renegotiation Queue, Vendor Quality and Data
+Quality. The queue opens on this quarter's 43 pairs, and its slicer moves the table but not the four
+cards, which describe the whole queue. Vendor Quality opens on LOM-0072 in 2023, where the cheapest
+vendor by unit price is the dearest per accepted unit.
+
 That validator is not optional decoration. The build script reports complete success against a
 model that loaded zero rows, because creating tables and measures never touches data. And the first
 version of `Cost Index vs Best` returned exactly **100.00** for every filtered vendor — the inner
@@ -223,14 +229,14 @@ Full write-ups in [docs/data_validation_report.md](docs/data_validation_report.m
 ## Running it
 
 ```bash
-sqlcmd -S <server> -E -d master     -i sql/01_create_schema.sql
-sqlcmd -S <server> -E -d master     -i sql/02_generate_synthetic_data.sql
-sqlcmd -S <server> -E -d LumenSpend -i sql/03_core_views.sql
-sqlcmd -S <server> -E -d LumenSpend -i sql/04_data_quality_checks.sql
-sqlcmd -S <server> -E -d LumenSpend -Q "EXEC dbo.usp_RunDataQualityChecks"   # the gate
-sqlcmd -S <server> -E -d LumenSpend -i sql/05_kpi_views.sql
-sqlcmd -S <server> -E -d LumenSpend -i sql/06_stored_procedures.sql
-sqlcmd -S <server> -E -d LumenSpend -i sql/07_uat_test_cases.sql     # expect 21/21
+sqlcmd -S <server> -E -C -d master     -i sql/01_create_schema.sql
+sqlcmd -S <server> -E -C -d master     -i sql/02_generate_synthetic_data.sql
+sqlcmd -S <server> -E -C -d LumenSpend -i sql/03_core_views.sql
+sqlcmd -S <server> -E -C -d LumenSpend -i sql/04_data_quality_checks.sql
+sqlcmd -S <server> -E -C -b -d LumenSpend -Q "EXEC dbo.usp_RunDataQualityChecks"   # the gate
+sqlcmd -S <server> -E -C -d LumenSpend -i sql/05_kpi_views.sql
+sqlcmd -S <server> -E -C -d LumenSpend -i sql/06_stored_procedures.sql
+sqlcmd -S <server> -E -C -d LumenSpend -i sql/07_uat_test_cases.sql     # expect 21/21
 
 powershell erp_extracts/Validate_Extracts.ps1                        # expect 11/11: the committed CSVs are what SQL produces
 powershell erp_extracts/Export_Extracts.ps1
@@ -244,6 +250,9 @@ powershell powerbi/Validate_PowerBI_Model.ps1                        # expect 34
 python streamlit/validate_app.py                                     # expect 162/162; reads only the extracts
 streamlit run streamlit/app.py
 ```
+
+The PowerShell scripts connect to `localhost\TEW_SQLEXPRESS`. Change the server name at the top of each
+script to your own instance.
 
 **The gate is a separate step.** `04_data_quality_checks.sql` *creates* `usp_RunDataQualityChecks`; it does not run it. Executing the procedure is what applies the tolerance — it passes here at **0.497% against 0.500%**, which is a margin of three thousandths and is reported as a margin rather than as a green light.
 

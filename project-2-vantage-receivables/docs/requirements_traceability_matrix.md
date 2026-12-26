@@ -35,7 +35,7 @@ reviewer can check the claim rather than take it.
 | **BR-09** | Bound the worklist to what six collectors can work in a day | Collections | M | `IsTodaysWorklist`, `CollectorRank`, `CallsPerCollectorPerDay` | UAT-10 | 10–13 per collector, **81.3%** of collectable exposure |
 | **BR-10** | Tell each collector what to do, not just who to ring | Collections | M | `ActionCode` + `RecommendedAction` ladder | UAT-09 | 7 action types; every row carries an instruction |
 | **BR-11** | Route disputed balances away from collections | Collections | S | Dispute discount in `CollectableExposure`; `RESOLVE_DISPUTE` | UAT-08 | **45** accounts / $195,694 routed to billing |
-| **BR-12** | Flag accounts at or over credit limit without hijacking the collections action | Credit manager | S | `CreditHoldFlag` as a separate bit | UAT-09 | 3 accounts flagged; highest utilisation **106.10%** |
+| **BR-12** | Flag accounts at or over credit limit without hijacking the collections action | Credit manager | S | `CreditHoldFlag` as a separate bit | UAT-09 | 1 account flagged (C0297), at **106.10%**; three above the 80% target |
 | **BR-13** | Detect receivables mis-statement and refuse to publish when material | Controller / Audit | M | `usp_RunDataQualityChecks` with `@MaxMisstatementPctOfAR` | UAT-17 | Gate **FAILS** at **3.421%** vs 1.000% tolerance |
 | **BR-14** | Quantify mis-statement without double-counting cause and effect | Controller | M | `ImpactClass` + `CountsTowardExposure` in `vw_DQ_CheckCatalog` | §5 validation report | **$371,039.99** (not $954k as a naive sum gave) |
 | **BR-15** | Give collections an operational control that works on any desk | Collections | M | `excel/Vantage_AR_Control.xlsx` — formula-driven, no dynamic arrays | `Validate_Workbook.ps1` | 27/27 reconcile; 0 formula errors |
@@ -170,7 +170,7 @@ published components.
 | Category | Total | Met | Coverage |
 |---|---:|---:|---:|
 | Business requirements | 24 | 24 | **100%** |
-| Must-have (`M`) | 13 | 13 | **100%** |
+| Must-have (`M`) | 14 | 14 | **100%** |
 | Data-quality controls | 12 | 12 | **100%** |
 | Non-functional | 8 | 8 | **100%** |
 | UAT cases | 25 | 25 pass | **100%** |

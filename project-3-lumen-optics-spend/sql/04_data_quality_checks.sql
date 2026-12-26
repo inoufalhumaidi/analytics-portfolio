@@ -7,6 +7,7 @@ Purpose: Reusable data-quality control layer for the procurement ledger.
            dbo.vw_DQ_CheckCatalog        the checks that EXIST, with their scope
            dbo.fn_DQ_Anomalies(@AsOf)    row-level: one row per defect found
            dbo.vw_DQ_Anomalies           the reporting-date snapshot
+           dbo.fn_DQ_Summary(@AsOf)      the same summary at any date
            dbo.vw_DQ_Summary             counts, rates and money at risk
            dbo.usp_RunDataQualityChecks  a pass/fail QA gate
 
@@ -39,6 +40,7 @@ GO
 
 IF OBJECT_ID('dbo.usp_RunDataQualityChecks', 'P') IS NOT NULL DROP PROCEDURE dbo.usp_RunDataQualityChecks;
 IF OBJECT_ID('dbo.vw_DQ_Summary', 'V')            IS NOT NULL DROP VIEW dbo.vw_DQ_Summary;
+IF OBJECT_ID('dbo.fn_DQ_Summary', 'IF')           IS NOT NULL DROP FUNCTION dbo.fn_DQ_Summary;
 IF OBJECT_ID('dbo.vw_DQ_Anomalies', 'V')          IS NOT NULL DROP VIEW dbo.vw_DQ_Anomalies;
 IF OBJECT_ID('dbo.fn_DQ_Anomalies', 'IF')         IS NOT NULL DROP FUNCTION dbo.fn_DQ_Anomalies;
 IF OBJECT_ID('dbo.vw_DQ_CheckCatalog', 'V')       IS NOT NULL DROP VIEW dbo.vw_DQ_CheckCatalog;
@@ -215,7 +217,9 @@ AS RETURN
     FROM dbo.Fact_PurchaseOrderLine l
     JOIN dbo.Dim_Date d ON d.DateKey = l.OrderDateKey
     CROSS JOIN AsOfKey a
-    WHERE l.OrderDateKey > a.k
+    -- Dated beyond the ledger's reporting date. Looking back from an earlier
+    -- @AsOf, the orders placed since then are history, not defects.
+    WHERE l.OrderDateKey > CASE WHEN a.k > 20251231 THEN a.k ELSE 20251231 END
 
     UNION ALL
     -- Lines already flagged as duplicates are excluded. A duplicated
@@ -241,20 +245,24 @@ GO
 
 /*
 --------------------------------------------------------------------------------
-vw_DQ_Summary -- every catalogued check, whether or not it fired. Rates are
-expressed against the population each check actually examines, so a
+fn_DQ_Summary -- every catalogued check, whether or not it fired, as of a date.
+vw_DQ_Summary is the reporting-date snapshot of it. Rates are expressed against the population each check actually examines, so a
 receipt-level defect is not diluted by the purchase-order line count.
 --------------------------------------------------------------------------------
 */
-CREATE VIEW dbo.vw_DQ_Summary AS
+CREATE FUNCTION dbo.fn_DQ_Summary (@AsOf DATE)
+RETURNS TABLE
+AS
+RETURN
 WITH Pop AS (
-    SELECT POLineCount    = (SELECT COUNT(*) FROM dbo.Fact_PurchaseOrderLine),
-           ReceiptCount   = (SELECT COUNT(*) FROM dbo.Fact_GoodsReceipt),
+    SELECT POLineCount    = (SELECT COUNT(*) FROM dbo.fn_POLineCost(@AsOf)),
+           ReceiptCount   = (SELECT COUNT(*) FROM dbo.Fact_GoodsReceipt
+                             WHERE ReceiptDateKey <= YEAR(@AsOf)*10000 + MONTH(@AsOf)*100 + DAY(@AsOf)),
            AgreementCount = (SELECT COUNT(*) FROM dbo.Fact_PriceAgreement)
 ),
 Found AS (
     SELECT AnomalyType, Anomalies = COUNT(*), AmountAtRisk = SUM(AmountAtRisk)
-    FROM dbo.vw_DQ_Anomalies GROUP BY AnomalyType
+    FROM dbo.fn_DQ_Anomalies(@AsOf) GROUP BY AnomalyType
 )
 SELECT
     cat.AnomalyType, cat.EntityType, cat.Severity, cat.ImpactClass, cat.CountsTowardExposure,
@@ -271,6 +279,10 @@ SELECT
 FROM dbo.vw_DQ_CheckCatalog cat
 LEFT JOIN Found f ON f.AnomalyType = cat.AnomalyType
 CROSS JOIN Pop p;
+GO
+
+CREATE VIEW dbo.vw_DQ_Summary AS
+SELECT * FROM dbo.fn_DQ_Summary('2025-12-31');
 GO
 
 /*
@@ -296,13 +308,13 @@ BEGIN
     SELECT AnomalyType, EntityType, Severity, ImpactClass, Anomalies, AmountAtRisk,
            PopulationScanned, AnomalyRatePct, CountsTowardExposure,
            Result = CASE WHEN AnomalyRatePct <= @MaxAcceptableRatePct THEN 'PASS' ELSE 'REVIEW' END
-    FROM dbo.vw_DQ_Summary
+    FROM dbo.fn_DQ_Summary(@AsOf)
     ORDER BY CASE Severity WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 ELSE 3 END,
              Anomalies DESC, AnomalyType;
 
-    DECLARE @defects INT       = (SELECT SUM(Anomalies) FROM dbo.vw_DQ_Summary);
+    DECLARE @defects INT       = (SELECT SUM(Anomalies) FROM dbo.fn_DQ_Summary(@AsOf));
     DECLARE @exposure DECIMAL(16,2) = (SELECT ISNULL(SUM(AmountAtRisk), 0)
-                                       FROM dbo.vw_DQ_Summary WHERE CountsTowardExposure = 1);
+                                       FROM dbo.fn_DQ_Summary(@AsOf) WHERE CountsTowardExposure = 1);
     DECLARE @spend DECIMAL(16,2) = (SELECT SUM(LandedCost) FROM dbo.fn_POLineCost(@AsOf));
     DECLARE @pct DECIMAL(9,3) = CAST(100.0 * @exposure / NULLIF(@spend, 0) AS DECIMAL(9,3));
 
@@ -338,6 +350,7 @@ DECLARE @missing VARCHAR(400) = '';
 IF OBJECT_ID('dbo.vw_DQ_CheckCatalog', 'V')       IS NULL SET @missing += 'vw_DQ_CheckCatalog ';
 IF OBJECT_ID('dbo.fn_DQ_Anomalies', 'IF')         IS NULL SET @missing += 'fn_DQ_Anomalies ';
 IF OBJECT_ID('dbo.vw_DQ_Anomalies', 'V')          IS NULL SET @missing += 'vw_DQ_Anomalies ';
+IF OBJECT_ID('dbo.fn_DQ_Summary', 'IF')           IS NULL SET @missing += 'fn_DQ_Summary ';
 IF OBJECT_ID('dbo.vw_DQ_Summary', 'V')            IS NULL SET @missing += 'vw_DQ_Summary ';
 IF OBJECT_ID('dbo.usp_RunDataQualityChecks', 'P') IS NULL SET @missing += 'usp_RunDataQualityChecks ';
 IF @missing <> '' THROW 51004, 'FAILED to create data-quality objects -- scroll up for the compile error.', 1;

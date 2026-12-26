@@ -31,7 +31,7 @@ WHAT THIS SUITE LEARNED FROM THE FOUR PROJECTS BEFORE IT
     rows rather than hoping for one.
 
 5.  THE TESTS MUST BE ABLE TO FAIL.
-    UAT-26 through UAT-28 deliberately break something and assert the detection
+    UAT-27 and UAT-28 deliberately break something and assert the detection
     fires. A suite that has only ever passed has not been shown to work.
 
 6.  A TEST MUST EXERCISE THE SHIPPED CODE, NOT A COPY OF IT.
@@ -253,7 +253,7 @@ UAT-10: EVERY metric must move between two dates, not just the headline one.
 
 This is the Project 4 defect made into a test. fn_ReadinessKPI accepted
 @AsOfDate and used it for every metric except work items, so one series was a
-flat line across twenty months and looked entirely plausible next to the others.
+flat line across ten months and looked entirely plausible next to the others.
 Checking that the SCORECARD changed would have passed; only checking each
 metric individually catches it.
 */
@@ -558,7 +558,7 @@ INSERT INTO #UATResults VALUES ('UAT-28', 'NEGATIVE: a component overdue on BOTH
 GO
 
 -- ===========================================================================
--- GROUP H -- the six defects a review found that groups A-G missed
+-- GROUP H -- defects a review found that groups A-G missed
 -- ===========================================================================
 DECLARE @AsOf3 DATE = '2026-09-30';
 DECLARE @Mid   DATE = '2025-06-30';

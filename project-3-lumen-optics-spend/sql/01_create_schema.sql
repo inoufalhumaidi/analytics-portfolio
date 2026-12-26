@@ -8,7 +8,7 @@ Purpose: Creates the LumenSpend database -- a star schema for direct-materials
 
 Business question:
    "Our purchase prices are flat or falling and every variance report is green
-    -- so why is material cost per ACCEPTED unit rising, and which
+    -- so why is material cost per ACCEPTED unit not falling with the market, and which
     supplier-part combinations should sourcing renegotiate first?"
 
 THREE MODELLING DECISIONS WORTH STATING UP FRONT

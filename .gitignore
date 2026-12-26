@@ -23,7 +23,7 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
-.streamlit/secrets.toml
+**/.streamlit/secrets.toml
 
 # Per-reading model scores: ~1.9 MB, regenerated in seconds by
 # python/degradation_model.py, and of no use to a reader of the repository.

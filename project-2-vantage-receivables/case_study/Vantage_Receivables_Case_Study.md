@@ -15,7 +15,7 @@ Vantage Wholesale Supply sells bearings, fasteners, fluid-power components and M
 on credit to around 400 trade accounts. Receivables run at roughly $10.8M against credit sales
 of about $176,000 a day.
 
-Over the last seven quarters, Days Sales Outstanding has climbed from **55.85 to 63.07 days**.
+Over the last six quarters, Days Sales Outstanding has climbed from **55.85 to 63.07 days**.
 The finance director reads that as collections going slack. The collections manager reads it as
 Sales having sold longer terms and nobody having re-baselined the target. Both are plausible,
 both are self-serving, and the argument has been running on assertion because nobody has split
@@ -161,7 +161,7 @@ target would still be missed. The target sits below the floor the terms mix perm
 A target nobody can reach does not motivate a collections team. It teaches them the scorecard is
 theatre, which costs more than the target was ever worth.
 
-### 3.4 Three metrics are Green or Amber while a cohort inside them has failed
+### 3.4 Three metrics read Green while a cohort inside them has failed
 
 This is the pattern worth taking away from the whole engagement.
 
@@ -217,8 +217,8 @@ would be charged twice.
 
 ## 4. The operational control
 
-A ranked list of every account with a past-due balance is a ledger with a sort order. 272
-accounts is two thirds of the customer base, and six collectors cannot call that in a day.
+A ranked list of every account in the queue is a ledger with a sort order. It holds 272 accounts, 262 with a past-due balance
+and 10 with a disputed balance still within terms. That is two thirds of the customer base, and six collectors cannot call it in a day.
 
 The queue ranks on **collectable exposure** — ageing-weighted past-due dollars, less 75% of the
 ageing-weighted *disputed* dollars, less cash already banked against the account — and then bounds
@@ -369,14 +369,14 @@ the instinct on a red test is to suspect the code, and here the code was the onl
 ## 8. How to verify any figure in this study
 
 ```bash
-sqlcmd -S <server> -E -d master    -i sql/01_create_schema.sql
-sqlcmd -S <server> -E -d master    -i sql/02_generate_synthetic_data.sql
-sqlcmd -S <server> -E -d VantageAR -i sql/03_core_views.sql
-sqlcmd -S <server> -E -d VantageAR -i sql/04_data_quality_checks.sql
-sqlcmd -S <server> -E -d VantageAR -i sql/05_kpi_views.sql
-sqlcmd -S <server> -E -d VantageAR -i sql/06_dso_bridge.sql
-sqlcmd -S <server> -E -d VantageAR -i sql/07_stored_procedures.sql
-sqlcmd -S <server> -E -d VantageAR -i sql/08_uat_test_cases.sql     # 25 cases
+sqlcmd -S <server> -E -C -d master    -i sql/01_create_schema.sql
+sqlcmd -S <server> -E -C -d master    -i sql/02_generate_synthetic_data.sql
+sqlcmd -S <server> -E -C -d VantageAR -i sql/03_core_views.sql
+sqlcmd -S <server> -E -C -d VantageAR -i sql/04_data_quality_checks.sql
+sqlcmd -S <server> -E -C -d VantageAR -i sql/05_kpi_views.sql
+sqlcmd -S <server> -E -C -d VantageAR -i sql/06_dso_bridge.sql
+sqlcmd -S <server> -E -C -d VantageAR -i sql/07_stored_procedures.sql
+sqlcmd -S <server> -E -C -d VantageAR -i sql/08_uat_test_cases.sql     # 25 cases
 
 EXEC dbo.usp_ARScorecard             @AsOf = '2025-12-31';
 EXEC dbo.usp_DSOBridgeReport         @AsOf = '2025-12-31';
@@ -407,12 +407,12 @@ dataset byte for byte, and UAT-16 asserts the fingerprints.
 | Past due share of AR | 25.36% | 15.00 | 25.00 | **Red** |
 | 90+ share of AR | 3.35% | 3.00 | 6.00 | Amber |
 | **Unapplied cash % of AR** | **3.87%** | 0.50 | 1.50 | **Red** |
-| Billing lag (days) | 1.78 d | 2.00 | 4.00 | Green* |
-| Promise kept rate | 86.60% | 80.00 | 65.00 | Green* |
-| Credit utilisation (portfolio) | 17.70% | 80.00 | 100.00 | Green* |
+| Billing lag (days) | 1.78 d | 2.00 | 4.00 | Green† |
+| Promise kept rate | 86.60% | 80.00 | 65.00 | Green† |
+| Credit utilisation (portfolio) | 17.70% | 80.00 | 100.00 | Green† |
 | Mean open dispute age | 28.13 d | 15.00 | 30.00 | Amber |
 
-\* Green at portfolio level only. Southeast billing lag is 3.22 days; the High-risk promise kept
+† Green at portfolio level only. Southeast billing lag is 3.22 days; the High-risk promise kept
 rate is 54.57%; one account (C0297) is over its credit limit at 106.10%; three are above the 80% target, one at 106%. See §3.4.
 
 | Ageing bucket | Invoices | Balance | Share |

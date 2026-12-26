@@ -872,7 +872,7 @@ The gate that would have caught Project 4's flat trend line.
 
 fn_FleetKPI takes an as-of date, so its answer must MOVE when the date moves.
 A function that accepts a point-in-time parameter and quietly reports 'now' for
-one of its outputs produces a trend chart that is a flat line for twenty months
+one of its outputs produces a trend chart that is a flat line for ten months
 and looks entirely plausible. Asserting that two different dates disagree is a
 cheap test for an expensive class of defect.
 */
