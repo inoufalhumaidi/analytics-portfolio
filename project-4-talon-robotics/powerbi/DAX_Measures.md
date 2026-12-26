@@ -5,13 +5,9 @@
 > **Data disclosure.** Talon Robotics is fictional and all data is synthetic. No confidential data
 > is used and no claim is made about any production system.
 
-`Build_PowerBI_Model.ps1` is the source of truth; this file explains it. If the two disagree, the
-script is right and this document is stale — which is a defect, and one this portfolio has shipped
-before.
-
-Every `dax` block below matches the script's definition, and every measure appears exactly once: the
-ones the sections below do not discuss are in the [Complete reference](#complete-reference) at the
-end.
+`Build_PowerBI_Model.ps1` is the source of truth; this page explains it. All 54 of the model's measures
+appear exactly once: the ones the text discusses in their sections, the rest in the
+[complete reference](#complete-reference) at the end.
 
 ---
 
@@ -32,15 +28,16 @@ and change it.
 
 **A filter inside `CALCULATE` replaces; `KEEPFILTERS` intersects.** Written plainly,
 `CALCULATE ( COUNTROWS ( Requirement ), Requirement[Priority] = "MustShip" )` discards any filter
-the report already has on `Priority` and puts its own in its place. That is how this model used to
-be written, and with the Priority slicer on *ShouldShip* it set must-ship readiness (51.96%) beside
-should-ship work-item completion (93.66%) as though the two described one population. Wrapped as
+the report already has on `Priority` and puts its own in its place. With the Priority slicer on
+*ShouldShip*, that would set must-ship readiness (51.96%) beside should-ship work-item completion
+(93.66%) as though the two described one population. Wrapped as
 `KEEPFILTERS ( Requirement[Priority] = "MustShip" )`, the filter intersects with the slicer
 instead: there are no must-ship requirements among the should-ship ones, so `[Must Ship]` and
 `[Ship Readiness %]` are BLANK — which is the true answer.
 
 Every `CALCULATE` filter in this model is wrapped that way, except the two kept plain on purpose
-below. With nothing selected the two forms return the same number, so no headline figure moved; they part only when a report filter lands on the same column. `[Stale]` needs no wrapper: it
+below. With nothing selected the two forms return the same number; they part only when a report filter
+lands on the same column. `[Stale]` needs no wrapper: it
 iterates `FILTER ( Requirement, … )`, which only ever sees the rows the report has left.
 
 **Ratio numerators carry `+ 0`.** In `[Ship Readiness %]`, a selection that has must-ship
@@ -300,10 +297,9 @@ two" is.
 `fn_VerificationCost` charges the tests whose pass could make the requirement current: every test
 at or above the policy level, one new test where none exists yet, nothing for a self-verified pass
 that only needs a countersignature. Hardware-in-the-loop hours go to `Queue[RigHours]` (425.0) and
-Field hours to `Queue[AirframeHours]` (272.0, thirty-four eight-hour flights). The old model summed
-every existing test of an item into one figure, 610.0, and divided it by rig capacity: that charged
-signatures as rig time, made items with no test at their level look free, and counted flights
-against the rigs. `[Airframe Hours Outstanding]` is never divided by 180, and there is no
+Field hours to `Queue[AirframeHours]` (272.0, thirty-four eight-hour flights). Adding up every existing test of an item instead would charge
+signatures as rig time, make items with no test at their level look free, and count flights against the
+rigs. `[Airframe Hours Outstanding]` is never divided by 180, and there is no
 airframe-weeks measure, because the data holds no airframe capacity to divide by.
 
 The 180 is the one hardcoded parameter in the DAX, and it is a deliberate exception: six rigs at 30
@@ -313,9 +309,8 @@ Control sheet and the `180.00` that `vw_VerificationQueue` passes to `fn_Verific
 `Queue[IsThisWeek]`, but changing the workbook's parameter moves neither.
 
 **`[Week Coverage %]` is the share of the whole queue that fits this week, whatever a slicer on
-`IsThisWeek` says.** Written as `[Schedulable This Week]` over `[Outstanding]`, it compared this
-week with itself under a slicer on *True*, the natural default for a queue page, and read 100.0. Its
-denominator now clears that one column with `REMOVEFILTERS ( Queue[IsThisWeek] )`, and its
+`IsThisWeek` says.** Written as `[Schedulable This Week]` over `[Outstanding]`, it would compare this
+week with itself under a slicer on *True*, the page's default, and read 100.0. Its denominator clears that one column with `REMOVEFILTERS ( Queue[IsThisWeek] )`, and its
 numerator keeps a plain filter, so that it too overrides the slicer rather than intersecting with
 it. Of the model's filters on data columns, it is the only one left without `KEEPFILTERS`, and on
 purpose. Every other filter the report applies, such as a subsystem, still reaches both
@@ -409,7 +404,7 @@ RETURN
 
 **A colour measure returns a hex string, not a number.** Power BI's *format by field value* expects
 a colour; returning `1`/`2`/`3` and hoping the rule interprets it is the commonest reason a
-conditional-format rule silently does nothing — this portfolio hit exactly that in Project 1.
+conditional-format rule silently does nothing.
 
 **Direction is read from the table, not hardcoded.** Writing `>=` into the measure would silently
 invert the status for every `LowerBetter` metric, and three of the seven here are: Stale
@@ -459,16 +454,13 @@ awarded fractions would not be a ship decision.
 
 ---
 
-## 9. Verifying this document is true
+## 9. Verifying the model
 
 `Validate_PowerBI_Model.ps1` proves the live model's numbers agree with SQL. It queries the model in
 DAX and reconciles the headline figures against the SQL that produces them, and readiness and the
 stale split for every subsystem against `vw_SubsystemReadiness`. It also checks two structural
-properties the totals cannot reach: the four verification states partition the population, and the
+properties the totals cannot reach: the four verification counts partition the population, and the
 two stale buckets are exclusive.
-
-A measure file that has drifted from the model is exactly as misleading as a model-shape section
-describing a model that was never built — which is what Project 3 shipped, and had to have rewritten.
 
 ---
 

@@ -49,10 +49,9 @@ WHY THE EXPECTED FIGURES ARE TYPED IN, NOT READ FROM THE EXTRACTS
 
     Not asserted, because the app does not show them: '19 of them must-ship'
     and 'overlap by 17' (CS l.184-185) -- no extract carries either without
-    re-deriving SQL's check in pandas. And CS l.230-231's queue-wide "91 items
-    need one written first" is a finding, not an expectation: the extract's
-    NeedsNewCase sums to 99 (91 RAISE_TEST_LEVEL + 8 VERIFY); the 91 asserted
-    below is Rec 5's, for RAISE_TEST_LEVEL (CS l.290).
+    re-deriving SQL's check in pandas. CS l.230-231's 99 items needing a new
+    test are queue-wide (91 RAISE_TEST_LEVEL + 8 VERIFY); the 91 asserted below
+    is Rec 5's, for RAISE_TEST_LEVEL (CS l.295).
 
 RUN IT WITH
     python project-4-talon-robotics/streamlit/validate_app.py   (from any cwd)
@@ -77,7 +76,7 @@ APP = HERE / "app.py"
 EXTRACTS = HERE.parent / "erp_extracts"
 SQL = HERE.parent / "sql"
 
-# CS = case_study/Talon_Payload_Delivery_Case_Study.md, RM = README.md; l. = line.
+# CS = case_study/Talon_Payload_Delivery_Case_Study.md; l. = line.
 SCREENS = [
     # (screen label, what it must have produced to count as working)
     ("Complete or ready?",         {"min_tables": 1, "must_contain": "one build"}),
@@ -90,55 +89,55 @@ SCREENS = [
 # Every metric card, label -> value exactly as the case study or README prints it.
 EXPECTED_CARDS = {
     "Complete or ready?": {
-        "Work items closed": "93.86%",                                   # CS l.25, RM l.17
-        "Requirements with passing evidence": "96.53%",                  # CS l.26, RM l.18
-        "Must-ship requirements ready to ship": "51.96%",                # CS l.27, RM l.19
-        "The gap": "41.90 points",                                       # CS l.28, RM l.20
-        "Must-ship without current, admissible evidence": "135 of 281",  # CS l.286 (Rec 1)
-        "Stale verification": "24.48%",                                  # CS l.131, RM l.276
-        "Policy compliance": "77.45%",                                   # CS l.192, RM l.277
-        "Critical RAID items open": "9",                                 # RM l.279
+        "Work items closed": "93.86%",                                   # CS l.25
+        "Requirements with passing evidence": "96.53%",                  # CS l.26
+        "Must-ship requirements ready to ship": "51.96%",                # CS l.27
+        "The gap": "41.90 points",                                       # CS l.28
+        "Must-ship without current, admissible evidence": "135 of 281",  # CS l.291 (Rec 1)
+        "Stale verification": "24.48%",                                  # CS l.131
+        "Policy compliance": "77.45%",                                   # CS l.192
+        "Critical RAID items open": "9",                                 # README board
     },
     "Tested is not verified": {
         "Never tested": "18",                                            # CS l.125
         "Evidence overtaken by change": "95",                            # CS l.130
         "Evidence that never counted": "113",                            # CS l.132, l.166
-        "Passed below the required level": "110",                        # CS l.182, RM l.128
-        "Passed by their own owner": "20",                               # CS l.184, RM l.130
+        "Passed below the required level": "110",                        # CS l.182
+        "Passed by their own owner": "20",                               # CS l.184
         "Policy compliance": "77.45%",                                   # CS l.192
     },
     "Where the gap is": {
         "Flight Control Interface": "23.40%",                            # CS l.38, l.144
         "Payload Release Mechanism": "32.26%",                           # CS l.38, l.145
-        "Their share of what must ship": "39%",                          # CS l.153, RM l.38
+        "Their share of what must ship": "39%",                          # CS l.153
     },
     "The verification queue": {
         "Outstanding requirements": "226",                               # CS l.41, l.222
-        "In the first rig week": "69",                                   # CS l.43 "Sixty-nine", l.226; RM l.142
-        "Rig hours to clear": "425.0",                                   # CS l.41, l.226 "425"; RM l.281 "425.0"
-        "Rig-weeks to clear": "2.4",                                     # CS l.42, l.226; RM l.142, l.281
-        "Airframe hours to clear": "272.0",                              # CS l.42, l.227 "272"; RM l.282 "272.0"
-        "Flights": "34",                                                 # CS l.42, l.227; RM l.143, l.282
+        "In the first rig week": "69",                                   # CS l.43 "Sixty-nine", l.226
+        "Rig hours to clear": "425.0",                                   # CS l.41, l.226 "425"
+        "Rig-weeks to clear": "2.4",                                     # CS l.42, l.226
+        "Airframe hours to clear": "272.0",                              # CS l.42, l.227 "272"
+        "Flights": "34",                                                 # CS l.42, l.227
     },
     "Can the answer be trusted?": {
-        "Must-ship resting on flagged data": "1.779%",                   # CS l.265, RM l.194, l.254, l.257
-        "Gate tolerance": "2.000%",                                      # CS l.265, RM l.194; sql/04 l.301
-        "Critical RAID items open": "9",                                 # RM l.279
-        "Open RAID items overdue": "57.78%",                             # CS l.292, RM l.280
-        "Due before they were raised": "7",                              # CS l.276 "Seven", l.292
+        "Must-ship resting on flagged data": "1.779%",                   # CS l.270
+        "Gate tolerance": "2.000%",                                      # CS l.270; sql/04
+        "Critical RAID items open": "9",                                 # README board
+        "Open RAID items overdue": "57.78%",                             # CS l.297
+        "Due before they were raised": "7",                              # CS l.281 "Seven", l.297
     },
 }
 
 # A card showing a board metric must carry the status the README board gives
-# it (RM l.272-280), so a colour cannot contradict the thresholds beside it.
+# it, so a colour cannot contradict the thresholds beside it.
 EXPECTED_COLOURS = {
-    "Complete or ready?": {"Must-ship requirements ready to ship": "Red",   # RM l.274
-                           "Stale verification": "Amber",                   # RM l.276 (T15/W30, 24.48)
-                           "Policy compliance": "Red",                      # RM l.277
-                           "Critical RAID items open": "Red"},              # RM l.279
-    "Tested is not verified": {"Policy compliance": "Red"},                 # RM l.277
-    "Can the answer be trusted?": {"Critical RAID items open": "Red",       # RM l.279
-                                   "Open RAID items overdue": "Red"},       # RM l.280
+    "Complete or ready?": {"Must-ship requirements ready to ship": "Red",   # README board
+                           "Stale verification": "Amber",                   # README board (T15/W30, 24.48)
+                           "Policy compliance": "Red",                      # README board
+                           "Critical RAID items open": "Red"},              # README board
+    "Tested is not verified": {"Policy compliance": "Red"},                 # README board
+    "Can the answer be trusted?": {"Critical RAID items open": "Red",       # README board
+                                   "Open RAID items overdue": "Red"},       # README board
 }
 COLOUR_NAMES = {"#c00000": "Red", "#bf8f00": "Amber", "#548235": "Green", "#808080": "Grey"}
 
@@ -165,8 +164,8 @@ SQL_LITERALS = {
                                r"CREATE VIEW dbo\.vw_VerificationQueue AS.*?,\s*([\d.]+)\);"),
 }
 
-# Text a screen must carry because a figure it shows is a floor, or because
-# the page once said otherwise (reviews r5 and r7, Project 4).
+# Text a screen must carry because a figure it shows needs it: a floor, for
+# example, must be labelled as one.
 CAVEATS = {
     "The verification queue": [
         "is a floor",                      # CS l.231: a test to be written is priced at one run
@@ -174,77 +173,77 @@ CAVEATS = {
         "costed, not scheduled",           # CS l.234: the data holds no airframe capacity
     ],
     "Can the answer be trusted?": [
-        "It passes",                       # CS l.265: the screen answers its own question
-        "Why it passes",                   # review r5 I4: and says why
-        "IsOverdue excludes them",         # CS l.277
+        "It passes",                       # CS l.270: the screen answers its own question
+        "Why it passes",                   # and says why
+        "IsOverdue excludes them",         # CS l.282
     ],
 }
 
 # Claims the extracts contradict, or figures they no longer carry: none may come back.
 FORBIDDEN = {
-    "Tested is not verified": ["re-witness the 3"],                   # old Rec 4 (now 2 + 1)
+    "Tested is not verified": ["re-witness the 3"],                   # Rec 4 is 2 + 1
     "The verification queue": ["610", "3.4 rig", "re-ran what was cheap",   # 82 of 226 are Integration-
                                "every hour left is hardware time",     # level; 64 cost no hardware time
                                "Rig contention is the cause"],
-    "Can the answer be trusted?": ["The catalogue sentence"],        # catalogue corrected at source
+    "Can the answer be trusted?": ["The catalogue sentence"],        # not a claim the data supports
 }
 
 # Numbers the case study quotes inside a sentence, as the app must print them.
 EXPECTED_TEXT = {
     "Complete or ready?": [
-        "report readiness and completion side by side",   # CS l.291 (Rec 6)
-        "never closed below 42 points",                   # CS l.291 "at least 42 points"
+        "report readiness and completion side by side",   # CS l.296 (Rec 6)
+        "never closed below 42 points",                   # CS l.296 "at least 42 points"
     ],
     "Tested is not verified": [
         "3.5% of 519",                                    # CS l.125 "18 requirements -- 3.5%", l.32
-        "together they are the 113",                      # CS l.185-186, RM l.131
-        "Schedule the 110 under-levelled requirements explicitly",   # CS l.290 (Rec 5)
-        "62 need a rig slot and 12 a flight",             # CS l.290
-        "91 need a test written first",                   # CS l.290
-        "Countersign the 2 self-verified requirements a signature alone would fix",  # CS l.289
-        "(REQ-0124 and REQ-0002)",                        # CS l.289
-        "re-run REQ-0488 under a witness",                # CS l.289
-        "Owner: Quality",                                 # CS l.289
+        "together they are the 113",                      # CS l.185-186
+        "Schedule the 110 under-levelled requirements explicitly",   # CS l.295 (Rec 5)
+        "62 need a rig slot and 12 a flight",             # CS l.295
+        "91 need a test written first",                   # CS l.295
+        "Countersign the 2 self-verified requirements a signature alone would fix",  # CS l.294
+        "(REQ-0124 and REQ-0002)",                        # CS l.294
+        "re-run REQ-0488 under a witness",                # CS l.294
+        "Owner: Quality",                                 # CS l.294
     ],
     "Where the gap is": [
         "109 of 281 must-ship",                           # CS l.37
-        "carry 172 must-ship",                            # RM l.36
-        "between **59% and 83%**",                        # CS l.38-39, RM l.36
-        "15 to 23 builds",                                # RM l.36
-        "At 45 and 42 builds changed",                    # CS l.287 (Rec 2)
+        "carry 172 must-ship",                            # README, "What the analysis found"
+        "between **59% and 83%**",                        # CS l.38-39
+        "15 to 23 builds",                                # README, "What the analysis found"
+        "At 45 and 42 builds changed",                    # CS l.292 (Rec 2)
     ],
     "The verification queue": [
-        "425 rig hours outstanding against 180 a week, plus 272 airframe hours on one aircraft",  # CS l.288
-        "A seventh rig shortens the rig work but not the flights",                                 # CS l.288
-        "2 of the 3 here",                                # CS l.248 "two of the three"
+        "425 rig hours outstanding against 180 a week, plus 272 airframe hours on one aircraft",  # CS l.293
+        "A seventh rig shortens the rig work but not the flights",                                 # CS l.293
+        "2 of the 3 here",                                # CS l.253 "two of the three"
     ],
     "Can the answer be trusted?": [
-        "11 behavioural checks run",                      # CS l.268 "Eleven"
-        "3 of them found nothing",                        # CS l.268 "three found nothing"
+        "11 behavioural checks run",                      # CS l.273 "Eleven"
+        "3 of them found nothing",                        # CS l.273 "three found nothing"
     ],
 }
 
 # Each screen ends in a decision: the recommendation, and who acts on it.
 DECISIONS = {
-    "Complete or ready?":         ("Do not ship build 88", "Owner: programme board"),     # CS l.286
-    "Tested is not verified":     ("under-levelled", "Owner: test manager"),              # CS l.290
-    "Where the gap is":           ("Freeze", "Owner: chief engineer"),                    # CS l.287
+    "Complete or ready?":         ("Do not ship build 88", "Owner: programme board"),     # CS l.291
+    "Tested is not verified":     ("under-levelled", "Owner: test manager"),              # CS l.295
+    "Where the gap is":           ("Freeze", "Owner: chief engineer"),                    # CS l.292
     "The verification queue":     ("rig and airframe time as the schedule driver",
-                                   "Owner: programme board"),                             # CS l.288
-    "Can the answer be trusted?": ("Re-baseline the 7 RAID items", "Owner: PMO"),         # CS l.292
+                                   "Owner: programme board"),                             # CS l.293
+    "Can the answer be trusted?": ("Re-baseline the 7 RAID items", "Owner: PMO"),         # CS l.297
 }
-# ...and the trust screen's decision must carry the gate's answer (CS l.265).
+# ...and the trust screen's decision must carry the gate's answer (CS l.270).
 DECISION_ALSO = {"Can the answer be trusted?": "The gate passes at 1.779% against 2.000%"}
 
-# The board on screen 1: README "Headline figures at build 88", l.262-272.
+# The board on screen 1: README, "Headline figures".
 EXPECTED_BOARD = {
     "ShipReadinessPct": "51.96", "VerificationCoveragePct": "96.53",
     "StaleVerificationPct": "24.48", "PolicyCompliancePct": "77.45",
     "WorkItemCompletionPct": "93.86", "CriticalRAIDOpen": "9",
     "OverdueRAIDPct": "57.78", "RigHoursOutstanding": "425.0", "AirframeHoursOutstanding": "272.0",
 }
-EXPECTED_BOARD_NOTES = {"RigHoursOutstanding": "2.4 rig-weeks",      # RM l.281
-                        "AirframeHoursOutstanding": "34 flights"}    # RM l.282
+EXPECTED_BOARD_NOTES = {"RigHoursOutstanding": "2.4 rig-weeks",      # README board
+                        "AirframeHoursOutstanding": "34 flights"}    # README board
 
 # CS Finding 1 table, l.118-123: state -> (requirements, of which must-ship).
 EXPECTED_STATES = {
@@ -265,11 +264,11 @@ EXPECTED_SUBSYSTEMS = {
     "Diagnostics & Logging":      (12, 10, "83.33", 18),
 }
 
-# Queue actions: CS l.248-249 / l.289 (3 witness), l.290 / l.182 (110 raise
+# Queue actions: CS l.253-254 / l.294 (3 witness), l.295 / l.182 (110 raise
 # level), l.119 (88 subsystem changed), l.120 (7 requirement changed), l.122 (18).
 EXPECTED_ACTIONS = {"INDEPENDENT_WITNESS": 3, "RAISE_TEST_LEVEL": 110, "RERUN": 88,
                     "REVIEW_THEN_RERUN": 7, "VERIFY": 18}
-# ...and what the 110 RAISE_TEST_LEVEL items need: CS l.290 (Rec 5).
+# ...and what the 110 RAISE_TEST_LEVEL items need: CS l.295 (Rec 5).
 EXPECTED_RAISE = {"NeedRig": 62, "NeedFlight": 12, "NewTestFirst": 91}
 
 CARD = re.compile(r'border-left:6px solid (#[0-9a-fA-F]{6});.*?letter-spacing:0.04em">(.*?)</div>'
@@ -543,7 +542,7 @@ for label, expect in SCREENS:
               f"app lists {len(week_rows(moved))} rows")
         check(f"  ...at 360 the week card reads {len(want)}", after.get("In the first rig week") == str(len(want)),
               f"rendered {after.get('In the first rig week')!r}")
-        check("  ...at 360 rig-weeks are 425.0 / 360 = 1.2",                 # 425.0: RM l.281
+        check("  ...at 360 rig-weeks are 425.0 / 360 = 1.2",                 # 425.0: README board
               after.get("Rig-weeks to clear") == f"{425.0 / 360:.1f}", f"rendered {after.get('Rig-weeks to clear')!r}")
         check("  ...at 360 the airframe work and the queue do not move (272.0 h, 34 flights, 226)",
               (after.get("Airframe hours to clear"), after.get("Flights"), after.get("Outstanding requirements"))

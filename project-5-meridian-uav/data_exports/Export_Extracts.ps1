@@ -28,8 +28,7 @@ THE ONE LARGE FILE, AND WHY IT IS HERE
     sensor_features.csv.gz carries one row per monitored component per sortie --
     83,520 rows. It is the only extract a reader could reasonably object
     to on size, and it is included deliberately: without it the degradation
-    model is not reproducible by anyone who does not have the database, and an
-    unreproducible model in a portfolio is a screenshot.
+    model is not reproducible by anyone who does not have the database.
 
     It is the only gzipped file. pandas reads .csv.gz with no change to the
     reading code; the other eighteen stay plain so a reviewer can open them by

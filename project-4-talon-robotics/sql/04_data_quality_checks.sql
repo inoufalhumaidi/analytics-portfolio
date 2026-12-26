@@ -62,9 +62,8 @@ Matched on the business signature -- same test case, same build, same day, same
 result -- never on anything the generator planted. There is no marker to read:
 in real data a duplicated run looks exactly like this and nothing else.
 
-It is a function rather than repeated inline SQL because the vendor-scorecard
-equivalent in Project 3 was written twice, drifted, and one copy ended up
-reading a synthetic prefix that would have matched nothing in production.
+It is a function rather than repeated inline SQL so that every caller uses the
+same definition and the copies cannot drift.
 --------------------------------------------------------------------------------
 */
 CREATE FUNCTION dbo.fn_DuplicateTestRuns ()
@@ -342,9 +341,7 @@ BEGIN
         PRINT CONCAT('QA GATE: FAIL -- ', @pct, '% of MustShip readiness rests on flagged data, above the ',
                      @MaxAffectedMustShipPct, '% tolerance. See dbo.vw_DQ_Anomalies.');
         -- A gate that only PRINTs is not a gate: it returns exit code 0, so no
-        -- build step can act on it and the word FAIL is doing work the code is
-        -- not. Every project in this portfolio shipped that defect at least
-        -- once before it was caught by actually checking an exit code.
+        -- build step can act on it. This one raises.
         DECLARE @msg VARCHAR(400) = CONCAT('QA gate failed: ', @pct,
             '% of MustShip readiness rests on flagged data, above the ',
             @MaxAffectedMustShipPct, '% tolerance. See dbo.vw_DQ_Anomalies.');

@@ -94,8 +94,6 @@ try {
 
     Read-only still allows the control cells to be changed IN MEMORY, which is
     what the final block does. It only prevents those probes reaching the disk.
-
-    Projects 2, 3 and 4 open read-only; this one and Project 1 did not.
     #>
     $wb = $xl.Workbooks.Open($WorkbookPath, 0, $true)   # 3rd arg = ReadOnly
     $xl.CalculateFullRebuild()
@@ -135,9 +133,8 @@ try {
     $p = $wb.Worksheets.Item('Prediction')
 
     # --- 3. the headline figures ------------------------------------------
-    # Read BY LABEL, never by row offset. Project 1 shipped a dashboard that
-    # read a total from a fixed row; a KPI row was inserted above it and the
-    # figure became -163,307.32, still formatted as currency.
+    # Read BY LABEL, never by row offset: inserting a KPI row would otherwise
+    # make a check read the wrong figure without any error.
     function Get-DashValue {
         param([object]$Sheet, [string]$Label, [int]$ValueColumn = 2, [int]$MaxRow = 60)
         for ($r = 1; $r -le $MaxRow; $r++) {

@@ -23,8 +23,7 @@ NO ANALYTICAL LOGIC LIVES HERE, AND THAT IS DELIBERATE
     The temptation is to reimplement 'overdue' in pandas because it is three
     lines. Then there are two definitions, they drift, and the first time the
     dashboard disagrees with the maintenance system nobody can say which is
-    wrong. Project 4 spent a day reconciling Excel against Power BI for exactly
-    that reason.
+    wrong.
 
     The two interactive controls are therefore built so they CANNOT duplicate
     logic:

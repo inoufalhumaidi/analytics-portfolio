@@ -278,10 +278,7 @@ FROM dbo.fn_SpendKPI('$AsOf')
 $model.Tables.Add($tRep) | Out-Null
 
 $model.SaveChanges() | Out-Null
-# Counted, not asserted. This read "9 tables created" from the day it was
-# written until Ref_Reporting became the tenth and nobody moved the literal --
-# the same trap this script calls out forty lines below for the display-folder
-# count. A hardcoded count of a thing the code builds is a claim that rots.
+# Counted from the model, so the message cannot drift from what the script builds.
 Write-Host "  $($model.Tables.Count) tables created"
 
 # -----------------------------------------------------------------------------
@@ -548,7 +545,7 @@ VAR OffContract = SUM ( RenegotiationQueue[OffContractSpend] )
 RETURN
     -- A score belongs to ONE part-vendor pair on the queue. At a total, or for
     -- a pair not on it, the SELECTEDVALUEs are BLANK and BLANK <= 2 is TRUE, so
-    -- this used to invent a score (33 or 37) for rows that have none.
+    -- without this guard the measure would invent a score for rows that have none.
     IF (
         ISEMPTY ( RenegotiationQueue ) || NOT HASONEVALUE ( Dim_Part[PartKey] ) || NOT HASONEVALUE ( Dim_Vendor[VendorKey] ),
         BLANK (),
@@ -618,7 +615,7 @@ CALCULATE (
 # A colour measure returns a HEX STRING, not a number. Power BI's conditional
 # formatting by field value expects a colour; returning 1/2/3 and hoping the
 # rule interprets it is the most common reason a format rule silently does
-# nothing -- this project hit exactly that in Project 1.
+# nothing.
 # These bind to the TTM variants, not the base ratios. DATESBETWEEN replaces
 # only the DATE filter, so a status measure still answers "how is THIS vendor
 # doing" when a vendor is selected -- it just refuses to answer it over a

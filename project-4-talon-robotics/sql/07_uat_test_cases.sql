@@ -7,8 +7,7 @@ Purpose: User acceptance tests. Runs inside a transaction and rolls back, so
 
 HOW THESE CASES ARE WRITTEN, AND WHY IT MATTERS
 
-    Three projects in this portfolio shipped defects past a green suite, and
-    every one got through the same way: the test asserted a PROPERTY of the
+    A defect can pass a green suite when a test asserts a PROPERTY of the
     answer rather than its VALUE.
 
         "the index is at least 100"        -- true under any positive weighting,
@@ -180,14 +179,9 @@ INSERT INTO #UATResults VALUES ('UAT-04','As-of integrity',
 /* ---------------------------------------------------------------------------
 UAT-05  As-of integrity for WORK ITEMS -- regression.
 
-        fn_ReadinessKPI originally counted every work item regardless of date,
-        so WorkItemCompletionPct was identical at every build in the trend: a
-        flat line across ten months of a programme that was demonstrably
-        closing items throughout. A function that takes a point-in-time
-        parameter and answers about "now" for one of its outputs is worse than
-        one that never offered the parameter.
-
-        Against the old code the two figures below are equal and this fails.
+        Counting every work item regardless of date would make
+        WorkItemCompletionPct identical at every build in the trend. The two
+        figures below would then be equal and this case would fail.
 --------------------------------------------------------------------------- */
 DECLARE @wiEarly DECIMAL(9,2) = (SELECT WorkItemCompletionPct FROM dbo.fn_ReadinessKPI(40, '2025-10-01'));
 DECLARE @wiLate  DECIMAL(9,2) = (SELECT WorkItemCompletionPct FROM dbo.fn_ReadinessKPI(@RC, '2026-09-30'));
@@ -209,13 +203,10 @@ UAT-06  A Clarified requirement change does NOT invalidate evidence; a
 -- The fixture builds its own build, and depends on nothing the generator
 -- happened to produce.
 --
--- An earlier version picked two requirements that were Current with evidence
--- predating the release candidate. That worked until the regression rates were
--- tuned, after which EVERY Current requirement drew its evidence from the RC
--- regression at build 88 -- anything verified earlier has had its subsystem
--- move since -- so the selection returned nothing and the case reported NULL
--- rather than failing on its subject. A fixture that depends on the shape of
--- the data is one parameter change away from testing nothing.
+-- A fixture that depends on the shape of the data is one parameter change away
+-- from testing nothing: every Current requirement could draw its evidence from
+-- the regression at build 88, and a selection of older evidence would then
+-- return no rows.
 --
 -- Build 89 changes NO subsystem. That is the point: at build 89 the only thing
 -- that can invalidate a verification is a requirement change, which is exactly

@@ -151,12 +151,8 @@ INSERT INTO #UATResults VALUES ('UAT-04', 'Priority queue flags a technician far
 -- correctly isolated; pooling both months would instead give (2+1)/(3+1) =
 -- 75.00%). Both months' FirstTimeFixPct must match their own isolated
 -- calculation exactly.
--- This is a regression test for a real bug: an earlier version of
--- vw_TechnicianKPIMonthly joined Fact_ServiceJobs without a date filter and
--- silently averaged a technician's entire 2-year history into every month's
--- row. It was caught by cross-checking against the Excel workbook's
--- independent formula implementation, not by the UAT suite as it stood then
--- -- this case closes that gap.
+-- Regression test: joining Fact_ServiceJobs without a date filter would average
+-- a technician's entire 2-year history into every month's row.
 -- =============================================================================
 DECLARE @JanFTF DECIMAL(6,2), @FebFTF DECIMAL(6,2);
 SELECT @JanFTF = FirstTimeFixPct FROM dbo.vw_TechnicianKPIMonthly
@@ -240,9 +236,8 @@ INSERT INTO #UATResults VALUES ('UAT-07b',
 -- =============================================================================
 -- UAT-08: The stored-procedure interface rejects invalid arguments.
 --
--- Previously both of these returned an empty result set and exit code 0, which
--- a caller cannot distinguish from "there were no jobs in that period". One of
--- those answers is a finding and the other is a typo.
+-- An empty result set and exit code 0 could not be told apart from "there were no
+-- jobs in that period". One of those answers is a finding and the other a typo.
 -- =============================================================================
 DECLARE @Raised08 VARCHAR(20) = '';
 BEGIN TRY

@@ -38,7 +38,7 @@ rather than take it.
 | **BR-12** | Say plainly where there is no leverage and no case for creating any | Category managers | S | `ACCEPT` action with a written reason | UAT-09 | 73 pairs / $276,461, largest single $30,142 |
 | **BR-13** | Separate quality loss from price loss | Supplier quality | S | `FIX_QUALITY` action; `RejectedValue`; reject attribution | UAT-08 | **$1,571,168** of material paid for and unusable |
 | **BR-14** | Detect procurement data defects and refuse to publish when material | Controller / Audit | M | `usp_RunDataQualityChecks` with `@MaxMisstatementPctOfSpend` | UAT-15, 17 | Gate **PASSES at 0.497%** against a 0.500% tolerance |
-| **BR-15** | Quantify mis-statement without double-counting cause and effect | Controller | M | `ImpactClass` + `CountsTowardExposure` in `vw_DQ_CheckCatalog` | UAT-16 | $722,990 counted once; defect count 114 → 94 |
+| **BR-15** | Quantify mis-statement without double-counting cause and effect | Controller | M | `ImpactClass` + `CountsTowardExposure` in `vw_DQ_CheckCatalog` | UAT-16 | $722,990 counted once; 94 defects, none reported twice |
 | **BR-16** | Give sourcing an operational control that works on any desk | CPO | M | `excel/Lumen_Spend_Scorecard.xlsx` — formula-driven, no dynamic arrays | `Validate_Workbook.ps1` | 14/14 reconcile; 0 formula errors |
 | **BR-17** | Let a reviewer verify the numbers without a database | Reviewer | S | `erp_extracts/*.csv` + Power Query resolving its folder from a cell | Workbook opens standalone | 6,803 rows across 11 extracts |
 | **BR-18** | Make every published figure re-checkable | Reviewer / Audit | M | Hash-keyed generator; `CHECKSUM_AGG` fingerprints | UAT-20 | All three fingerprints identical across regeneration |
@@ -60,7 +60,7 @@ rather than take it.
 | **DQ-07** | An agreement may not end before it starts | `AGREEMENT_INVERTED` | Agreement | Medium | 0 |
 | **DQ-08** | Expedite fee and expedite flag must agree | `EXPEDITE_FLAG_MISMATCH` | POLine | Medium | 0 |
 | **DQ-09** | No order may be dated after the reporting date | `ORDER_AFTER_ASOF` | POLine | Medium | 0 |
-| **DQ-10** | An order over 180 days old must have a receipt | `NEVER_RECEIVED` | POLine | Medium | 0 *(excludes duplicates — see §3.5 of the validation report)* |
+| **DQ-10** | An order over 180 days old must have a receipt | `NEVER_RECEIVED` | POLine | Medium | 0 *(excludes duplicates — see 3.5 in the validation report)* |
 
 **Gate:** `usp_RunDataQualityChecks @MaxAcceptableRatePct = 1.000, @MaxMisstatementPctOfSpend = 0.500`
 → **PASS at 0.497%**, by three thousandths of a percentage point. Reported as a margin, not a
@@ -109,10 +109,6 @@ that it produced a working file.
 | Workbook's own reconciliation sheet | PASS — 14/14 |
 | Renegotiation Queue returns ranked rows under its filters | PASS — 25 rows |
 | No personal information in the saved file | PASS |
-
-Two defects were caught by this script that the build reported as successful: a top-five
-concentration computed over the wrong time window, and a stale expectation left over from the
-rounding fix.
 
 ---
 

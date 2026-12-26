@@ -6,7 +6,7 @@ $excel.Visible = $false
 $excel.DisplayAlerts = $false
 # Read-only: opening read-write lets Excel rewrite the file's timestamp and
 # calculation chain just by looking at it, so a validation run that changed
-# nothing still shows the artefact as modified. Projects 2-4 already do this.
+# nothing would still show the file as modified.
 $wb = $excel.Workbooks.Open($Path, 0, $true)   # 3rd arg = ReadOnly
 $excel.CalculateFullRebuild()
 $excel.CalculateUntilAsyncQueriesDone()

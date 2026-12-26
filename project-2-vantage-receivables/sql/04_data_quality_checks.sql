@@ -352,11 +352,8 @@ BEGIN
                  ' | AR mis-stated by: ', FORMAT(@exposure, 'C', 'en-US'),
                  ' (', @exposurePct, '% of ', FORMAT(@openAR, 'C', 'en-US'), ' open AR)');
 
-    -- Both conditions are evaluated and both are reported. These used to be
-    -- chained with ELSE IF, so a per-check rate breach hid the AR
-    -- mis-statement figure entirely -- the gate announced one reason and went
-    -- quiet about the other, and which one you saw depended on the order they
-    -- happened to be written in.
+    -- Both conditions are evaluated and both are reported. Chained with
+    -- ELSE IF, a per-check rate breach would hide the AR mis-statement figure.
     DECLARE @reasons VARCHAR(800) = '';
     IF @failed > 0
     BEGIN

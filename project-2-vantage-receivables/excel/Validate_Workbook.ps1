@@ -36,12 +36,6 @@ $AsOf          = '2025-12-31'
 # Each figure carries BOTH the query SQL answers it with and the value published
 # in the README and case study.
 #
-# The published value used to be the only target. That is a frozen snapshot: if
-# the SQL logic changes, the workbook follows it, the validator keeps comparing
-# against the old number and reports a failure that is really a stale
-# expectation -- or worse, both move together and it reports success. Project 3
-# in this portfolio shipped a validator holding exactly such a constant.
-#
 # Checking against both separates two different failures that a single target
 # conflates:
 #   Excel <> SQL        the workbook's formulas disagree with the database

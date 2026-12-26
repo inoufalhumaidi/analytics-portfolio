@@ -1,10 +1,25 @@
 # Ridgeline Field Services — DAX Measure Library
 
-All measures below assume the star schema from `sql/01_create_schema.sql` has been imported into Power BI as-is (table names unchanged: `Fact_ServiceJobs`, `Dim_Date`, `Dim_Technician`, `Dim_Client`, `Dim_ServiceType`, `Dim_Region`, `Ref_KPITargets`), with relationships built exactly as `Build_PowerBI_Model.ps1` defines them. Create a dedicated measures table called `_Measures` (Modeling → New Table → `_Measures = ROW("x", 0)`, then delete the `x` column) and paste every measure below into it — keeping measures out of the data tables is standard practice and keeps the field list clean. *(If you built the model with `Build_PowerBI_Model.ps1`, skip this: the script places all 31 measures on `Fact_ServiceJobs`, grouped into Volume / Quality / Utilization / Financial / Targets / Status / Formatting display folders.)*
-
-`Build_PowerBI_Model.ps1` is the source of truth, and every code block below matches its definition.
+`Build_PowerBI_Model.ps1` is the source of truth. It creates the tables, the relationships and all 31 measures on `Fact_ServiceJobs`, grouped into Volume, Quality, Utilization, Financial, Targets, Status and Formatting folders. This page shows each measure once, with the reasoning behind it.
 
 Business question these measures answer: **Where is technician capacity being wasted, and which dispatch decisions should change this week?**
+
+---
+
+## Model shape
+
+The model imports the star schema from `sql/01_create_schema.sql` with its table names unchanged: `Fact_ServiceJobs`, `Dim_Date`, `Dim_Technician`, `Dim_Client`, `Dim_ServiceType`, `Dim_Region` and `Ref_KPITargets`. Every relationship is many-to-one and filters in one direction.
+
+| From | To | Active |
+|---|---|---|
+| `Fact_ServiceJobs[DateKey]` | `Dim_Date[DateKey]` | Yes |
+| `Fact_ServiceJobs[TechnicianKey]` | `Dim_Technician[TechnicianKey]` | Yes |
+| `Fact_ServiceJobs[ClientKey]` | `Dim_Client[ClientKey]` | Yes |
+| `Fact_ServiceJobs[ServiceTypeKey]` | `Dim_ServiceType[ServiceTypeKey]` | Yes |
+| `Dim_Technician[RegionKey]` | `Dim_Region[RegionKey]` | Yes |
+| `Fact_ServiceJobs[RegionKey]` | `Dim_Region[RegionKey]` | **No** |
+
+**Region reaches the jobs through the technician, on purpose.** Capacity is counted over `Dim_Technician`. With the direct link active, selecting a region would narrow the work but not the capacity, and regional utilization would read about a fifth of its true value with no error shown. This is safe because every job's region equals its technician's region.
 
 ---
 
@@ -12,7 +27,7 @@ Business question these measures answer: **Where is technician capacity being wa
 
 > **A filter inside `CALCULATE` replaces; `KEEPFILTERS` intersects.** `CALCULATE ( [Total Jobs], Fact_ServiceJobs[JobStatus] = "Completed" )` discards any filter the report already has on `JobStatus` and puts its own in its place. With a slicer on *Cancelled*, `[Completed Jobs]` would ignore the slicer and return every completed job, and `[Completion Rate %]` would divide that by the cancelled count and go past 100%. Under a weekends-only filter, `[Worked Minutes]` would return the *weekday* total. Wrapping the filter in `KEEPFILTERS` makes it intersect with the report's selection instead: completed jobs *among the cancelled ones* is none, which is the true answer.
 >
-> Every measure that filters `JobStatus` or `IsWeekend` uses it. The **Target** measures deliberately do not: a threshold must stay fixed whatever the report has selected. No page of the shipped report filters `JobStatus` or `IsWeekend`, so adding `KEEPFILTERS` changed no figure it shows. That was checked value by value when the change was made.
+> Every measure that filters `JobStatus` or `IsWeekend` uses it. The **Target** measures deliberately do not: a threshold must stay fixed whatever the report has selected. No page of the report filters `JobStatus` or `IsWeekend`, so the choice changes no figure it shows today.
 >
 > **One consequence needs a guard.** Utilization is defined on *completed* work. With the report filtered to cancelled jobs it is not 0%, it does not apply. `KEEPFILTERS` makes `[Utilization %]` BLANK there, and DAX compares BLANK as 0, so without a guard every technician would read "Underutilized", turn red and gain a `[Risk Score]` point. `Utilization Status`, `Utilization Color` and `Risk Score` therefore return BLANK when the `JobStatus` selection excludes *Completed*. The test is `ISFILTERED` plus `FILTERS`, which look only at a filter placed on `JobStatus` itself. A technician whose only jobs in a month were cancelled is not caught by it and still, correctly, reads "Underutilized".
 
@@ -88,7 +103,7 @@ RETURN
     )
 ```
 
-> **Do not reach for `RELATED()` here.** An earlier version of this measure iterated `CROSSJOIN ( VALUES ( Dim_Technician[TechnicianKey] ), VALUES ( Dim_Date[DateKey] ) )` and pulled the other columns with `RELATED()`. That fails — `CROSSJOIN` of two `VALUES()` produces a *virtual* two-column table which sits on no relationship, so `RELATED ( Dim_Technician[EmploymentStatus] )` raises **"either doesn't exist or doesn't have a relationship to any table available in the current context"**, and every measure downstream of it inherits the error. `RELATED()` only works when the row context is on the *many* side of a real relationship. Iterating `Dim_Technician` and `Dim_Date` directly keeps their columns in row context, so no `RELATED()` is needed at all.
+> **Why not `RELATED()`.** Iterating `CROSSJOIN ( VALUES ( Dim_Technician[TechnicianKey] ), VALUES ( Dim_Date[DateKey] ) )` and fetching the other columns with `RELATED()` fails: `CROSSJOIN` of two `VALUES()` produces a *virtual* two-column table which sits on no relationship, so `RELATED ( Dim_Technician[EmploymentStatus] )` raises **"either doesn't exist or doesn't have a relationship to any table available in the current context"**, and every measure downstream of it inherits the error. `RELATED()` only works when the row context is on the *many* side of a real relationship. Iterating `Dim_Technician` and `Dim_Date` directly keeps their columns in row context, so no `RELATED()` is needed at all.
 
 > `FILTER` here iterates the date table *within* the report's current selection, so it already intersects with a date or weekday slicer. That is why this measure needs no `KEEPFILTERS`.
 
@@ -106,7 +121,7 @@ Utilization % =
 DIVIDE ( [Worked Minutes], [Available Minutes] )
 ```
 
-> **Worked Minutes counts weekdays only, because capacity does.** `[Available Minutes]` is built from scheduled weekdays, so the numerator must be weekday work too. Counting every completed job against weekday-only capacity put 2,194 weekend call-outs (343,381 minutes) into the numerator with no capacity behind them, and inflated utilization from 65.891% to 70.455% across the book. This is the defect `docs/data_validation_report.md` §5b corrects.
+> **Worked Minutes counts weekdays only, because capacity does.** `[Available Minutes]` is built from scheduled weekdays, so the numerator must be weekday work too. Counting every completed job would put 2,194 weekend call-outs (343,381 minutes) into the numerator with no capacity behind them and read 70.455% instead of 65.891%. See `docs/data_validation_report.md` §5b.
 
 Weekend work is not discarded. It is reported as overtime, matching the split in `vw_TechnicianUtilization`:
 

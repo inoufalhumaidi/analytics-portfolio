@@ -28,12 +28,6 @@ $AsOf          = '2025-12-31'
 # Each figure carries BOTH the query SQL answers it with and the value published
 # in the README and case study.
 #
-# The published value used to be the only target, and this project is the reason
-# that is not good enough: a rounding fix changed the erosion figures and this
-# file kept asserting the old constant, so it reported a failure that was really
-# a stale expectation. The opposite case is worse -- if the workbook and the
-# constant drift together, it reports success.
-#
 # Checking against both separates two different failures:
 #   Excel <> SQL        the workbook's formulas disagree with the database
 #   SQL   <> published  the database has moved since the documents were written

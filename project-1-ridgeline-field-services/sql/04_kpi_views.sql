@@ -170,17 +170,10 @@ GROUP BY u.TechnicianKey, u.TechnicianID, u.TechnicianName, u.RegionKey, r.Regio
          u.OvertimeJobCount, u.OvertimeMinutes, u.OvertimePctOfCapacity;
 GO
 
--- Fixed 2026-09-06: the original version LEFT JOINed Fact_ServiceJobs on
--- TechnicianKey alone (no date filter) and only restricted Dim_Date to the
--- target Year/Month -- so a technician's FirstTimeFix/SLAMet/CallbackFlag
--- averages silently included every job in their 2-year history, not just the
--- selected month. Caught by cross-checking against the Excel workbook's
--- independent formula re-implementation, which disagreed and was right.
--- The current version joins Dim_Date to the target month FIRST, then joins
--- jobs on (TechnicianKey, DateKey) to one of those dates -- this also
--- eliminates the fan-out/duplicate-row issue the old window-function version
--- had (no DISTINCT needed downstream anymore, though it's left in place in
--- vw_PriorityActionQueue and usp_GetTechnicianScorecard as harmless defense).
+-- Dim_Date is joined to the target month FIRST, then jobs on (TechnicianKey,
+-- DateKey) to one of those dates. Joining jobs on TechnicianKey alone would
+-- average a technician's whole 2-year history into every month. UAT-06a/06b
+-- check it, and the Excel workbook computes the same figures independently.
 
 -- =============================================================================
 -- vw_PriorityActionQueue
@@ -230,10 +223,9 @@ SELECT
         CASE WHEN FlagLowFTF        = 1 THEN 'Low first-time-fix -- pair with a Master technician or schedule refresher training' END,
         CASE WHEN FlagLowSLA        = 1 THEN 'SLA compliance below target -- review dispatch routing / travel radius' END,
         CASE WHEN FlagHighCallback  = 1 THEN 'High callback rate -- audit recent completed jobs for rework root cause' END,
-        -- Weekend work used to be folded into utilization, so a technician
-        -- carrying real overtime could still read as underutilized and be told
-        -- to take on more jobs. Now that the two are separated, say so, or the
-        -- separation just moves the mistake from the number to the advice.
+        -- Utilization counts weekday work only, so a technician carrying real
+        -- weekend overtime can still read as underutilized. Say so, or the
+        -- advice would be to give them more jobs.
         CASE WHEN FlagLowUtilization = 1 AND OvertimePctOfCapacity >= 5.0
              THEN 'NOTE: weekday utilization is low but this technician is carrying '
                   + CAST(OvertimePctOfCapacity AS VARCHAR(10))

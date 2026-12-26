@@ -5,11 +5,10 @@
 > **Data disclosure.** Lumen Optics Manufacturing is fictional and all data is synthetic. No
 > confidential data is used and no claim is made about any production system.
 
-`Build_PowerBI_Model.ps1` is the source of truth, and every `dax` block below matches its
-definition. All 69 of the model's measures appear
-exactly once: the ones the text discusses in their sections, the rest in the
-[complete reference](#complete-reference) at the end. Anything that is *not* a model measure (an
-earlier draft, or arithmetic that lives in SQL) is shown as plain `text` and labelled illustrative.
+`Build_PowerBI_Model.ps1` is the source of truth; this page explains it. All 69 of the model's
+measures appear exactly once: the ones the text discusses in their sections, the rest in the
+[complete reference](#complete-reference) at the end. Arithmetic that lives in SQL is shown as plain
+`text` and labelled illustrative.
 
 ---
 
@@ -38,8 +37,8 @@ digit (§7).
 > **A filter inside `CALCULATE` replaces; `KEEPFILTERS` intersects.**
 > `CALCULATE ( [Extended Price], POLine[IsOnContract] = FALSE () )` discards any filter the report
 > already has on `IsOnContract` and puts its own in its place. Under a slicer set to on-contract
-> lines, `[Maverick Spend]` ignored the slicer and the scorecard's `[Maverick Spend % (TTM)]` read
-> 37.15%, where the true answer is that there is no maverick spend among on-contract lines. Wrapped in `KEEPFILTERS`, the
+> lines, `[Maverick Spend]` would ignore the slicer and the scorecard's `[Maverick Spend % (TTM)]` would
+> read 37.15%, where the true answer is that there is no maverick spend among on-contract lines. Wrapped in `KEEPFILTERS`, the
 > filter intersects with the report's selection instead, and the answer is none.
 >
 > Every filter on a column the report can also filter is wrapped this way: `IsOnContract`,
@@ -56,13 +55,13 @@ digit (§7).
 > same rows, so they are already 0 rather than BLANK wherever there is something to measure.
 >
 > **Status measures return BLANK for a BLANK value, and read their thresholds with
-> `REMOVEFILTERS`.** DAX compares BLANK as 0, so without a guard a vendor with no spend read Green
-> on every lower-is-better metric and Red on the rest. Every `… Colour` and `… Status` measure now
+> `REMOVEFILTERS`.** DAX compares BLANK as 0, so without a guard a vendor with no spend would read Green
+> on every lower-is-better metric and Red on the rest. Every `… Colour` and `… Status` measure
 > returns BLANK when the value or either threshold is BLANK. That guard is safe only because of the
 > `+ 0` above; without it, a genuine 0% would lose its Green. The thresholds are read with
 > `CALCULATE ( VALUES ( … ), REMOVEFILTERS ( Ref_SpendTargets ), Ref_SpendTargets[MetricName] = "…" )`.
-> The `LOOKUPVALUE` used before respected filters on `Ref_SpendTargets`, so a filter on that table
-> could blank a threshold.
+> `LOOKUPVALUE` would respect filters on `Ref_SpendTargets`, so a filter on that table could blank a
+> threshold.
 >
 > **The deliberate exceptions**, each marked where it occurs in the build script:
 >
@@ -87,14 +86,6 @@ digit (§7).
 ---
 
 ## 1. Model shape
-
-> **This section was rewritten after the model was actually built.** An earlier version of this
-> document described a seven-table model loading the raw `Fact_PurchaseOrderLine` and
-> `Fact_GoodsReceipt` tables, with an inactive `Dim_Date → Fact_GoodsReceipt[ReceiptDateKey]`
-> relationship reached through `USERELATIONSHIP`. That design was never built, and documenting a
-> model that does not exist is worse than documenting none: a reader checks the DAX against the
-> wrong shape and concludes the code is wrong. `Build_PowerBI_Model.ps1` is the source of truth;
-> this file explains it. §1a records what changed and why.
 
 Ten tables, star-shaped, one direction of filter flow throughout.
 
@@ -140,7 +131,7 @@ weights that pair-level rate by trailing-twelve-month spend (§5).
 
 ---
 
-## 1a. What changed from the original design, and why
+## 1a. Where the facts come from, and why
 
 **The facts load from the SQL layer's functions, not raw tables.** The landed-cost identity, the
 dated contract resolution and the erosion model are each defined once in SQL and asserted by 21
@@ -148,7 +139,7 @@ acceptance tests. Re-deriving them in DAX would create a second definition, free
 first, with nothing asserting the two agree. DAX does the aggregation, the ratios, the time
 intelligence and the conditional formatting — which is what a semantic model is actually for.
 
-**`Fact_GoodsReceipt` is not in the model, and neither is the inactive relationship.**
+**`Fact_GoodsReceipt` is not in the model.**
 `fn_POLineCost` already aggregates receipts onto the PO line as `QtyReceived`, `QtyAccepted`,
 `QtyRejected`, `DaysLate` and `IsOnTime`, at an as-of date. The receipt grain is therefore not
 reachable from the model — and that is a genuine trade-off, stated rather than hidden:
@@ -158,20 +149,13 @@ reachable from the model — and that is a genuine trade-off, stated rather than
   `Fact_GoodsReceipt` and nothing wraps it, so that question has to be asked in SQL against the
   table directly — see §6, where the gap is stated rather than mitigated.
 - *Gained:* one definition of "what arrived and what was usable", with the as-of cut-off applied
-  in one place. The `USERELATIONSHIP` design put that cut-off in every measure that touched it,
-  and a measure that forgot it would have silently counted receipts booked after the reporting
+  in one place. An inactive receipt-date relationship would put that cut-off in every measure that
+  touched it, and a measure that forgot it would silently count receipts booked after the reporting
   date.
 
-The original reasoning for the inactive relationship still stands on its own terms — order date and
-receipt date answer different questions, and letting spend move when deliveries slip is wrong. It
-was the right call for a model built on raw facts. This model does not need it, because the
-distinction is resolved in SQL where it can be tested.
-
-**`Ref_Reporting` was added.** One row, holding the as-of date and the start of the trailing twelve
-months, read straight out of `fn_SpendKPI`. Every TTM measure takes its window from it, so the
-model and the SQL scorecard cannot drift. The first draft of `Spend (TTM)` anchored on
-`MAX(POLine[OrderDate])` instead; that is identical today only because the last order happens to
-fall on the as-of date, and would have silently widened the window the moment it did not. See §10.
+**`Ref_Reporting` holds the reporting date.** One row, with the as-of date and the start of the trailing
+twelve months, read straight out of `fn_SpendKPI`. Every TTM measure takes its window from it, so the
+model and the SQL scorecard cannot drift. See §10.
 
 ---
 
@@ -199,9 +183,8 @@ SUM ( POLine[LandedCost] )
 
 **The landed cost identity, stated once — in SQL.** `fn_POLineCost` computes `ExtendedPrice`
 (quantity × unit price) and `LandedCost` (extended price + freight + expedite fee) per line, and
-the model only sums them. An earlier version of this page built `Extended Price` with a `SUMX` over
-quantity × price and `Landed Cost` by adding three measures together: a second definition of the
-identity, free to drift from the first, which is exactly what §1a says the model avoids.
+the model only sums them. Rebuilding them in DAX would be a second
+definition of the identity, free to drift from the first.
 
 Freight and expedite are deliberately not folded into the unit price: a unit price is negotiated
 with the supplier, an expedite fee is caused by planning, and combining them hides which of the two
@@ -293,21 +276,16 @@ means eight per cent dearer per usable part.
 Five things in it have to be right, and each of them, when wrong, still returned a plausible
 number.
 
-**1. It aggregates per PART, never per PO line.** The SQL implementation of this index originally
-joined line-level rows to a pair-level aggregate and summed the pair's landed cost once per line —
-a join fan-out. It inflated numerator and denominator by *per-pair line counts*, which are not a
-common factor, so the result stayed above 100, stayed entirely plausible, and was quietly a
-line-count-weighted average of the index rather than the index. It was wrong for all 36 vendors,
-by up to 3.07 index points, and moved 33 of their rank positions. `UAT-12` originally asserted only
-"index ≥ 100", which is true under *any* positive weighting — a test that could not fail for the
-reason it was written. It now recomputes the index at pair grain and compares. Here, both `SUMX`
-calls iterate parts.
+**1. It aggregates per PART, never per PO line.** Joining order lines to a pair-level total and summing
+would count each pair's cost once per line. Numerator and denominator inflate together, so the result
+stays above 100 and stays plausible while being wrong for every vendor. Here both `SUMX` calls iterate
+parts, and `UAT-12` recomputes the SQL version independently.
 
 **2. Every rival's cost is computed with the vendor filter cleared.** The list `MINX` iterates is
 right, but the context transition inside it adds each vendor key to a filter context that still
 holds the outer vendor selection. Filters on one table intersect, so every other vendor resolves
 to nothing and returns BLANK; `MINX` then sees only the selected vendor's own cost, and a vendor
-compared with itself scores exactly 100.00. The first DAX version did exactly that. The inner
+compared with itself scores exactly 100.00. The inner
 `CALCULATE` therefore clears `Dim_Vendor` and applies only the iterated key, `vk`. This
 `ALL ( Dim_Vendor )` is one of the deliberate exceptions to the `KEEPFILTERS` rule above: clearing
 the vendor selection is the point.
@@ -317,27 +295,21 @@ restriction, a part the vendor supplied but had nothing accepted on adds landed 
 numerator and nothing to the denominator, inflating the index.
 
 **4. The benchmark clears the buyer too.** `POLine` carries a `BuyerKey`, so under a buyer filter
-every rival's cost was computed from that buyer's orders only, and "the best any vendor achieved"
-quietly became "the best vendor this buyer happened to use". BUY-01, BUY-03 and BUY-05 each read
-exactly **100.00** (best available on everything) against true figures of 101.90, 102.66 and
-103.95 (as the index was defined then, before point 5). Who placed an order does not change what
+every rival's cost would be computed from that buyer's orders only, and "the best any vendor achieved"
+would become "the best vendor this buyer happened to use". Who placed an order does not change what
 the market offered, so the inner `CALCULATE` clears `Dim_Buyer`. Dates and `POLine` attributes still
 scope the benchmark, so a period is compared with the same period.
 
 **5. Only delivered orders count.** An order in transit has a landed cost and no accepted units
-yet, so counting it charged a vendor for parts nobody had received. It reached rivals too, because
-the benchmark is taken from the same lines. Even after the first four were fixed and the index
-matched SQL to two decimals, it was still wrong, because SQL had the same flaw: agreement between
-the two proves they share a definition, not that the definition is right (validation report §3.11).
+yet, so counting it would charge a vendor for parts nobody had received. It would reach rivals too,
+because the benchmark is taken from the same lines (validation report §3.11).
 The filter is needed here as well as in `[Cost per Accepted Unit]`, because `MyCost` sums
 `[Landed Cost]`, which counts every order placed.
 
 **It excludes duplicated requisitions**, matching `fn_VendorScorecard`: a vendor should not be
 ranked on a requisition somebody raised twice. The exclusion is a `KEEPFILTERS`, so it narrows a
-report filter on `IsDuplicatePO` instead of replacing it. The earlier
-`FILTER ( ALL ( POLine[IsDuplicatePO] ), … )` cleared any outer filter on that column first, so
-under a duplicates-only slicer it still scored the clean lines; now it is BLANK there, because
-there are no clean lines to score.
+report filter on `IsDuplicatePO` instead of replacing it: under a duplicates-only slicer the index is
+BLANK, because there are no clean lines to score.
 
 `Validate_PowerBI_Model.ps1` reconciles this index against `fn_VendorScorecard` for every vendor,
 not a sample. A single-vendor spot check would pass the self-comparison bug whenever the vendor
@@ -393,8 +365,7 @@ the rest.
 contracted prices would have cost, the same `PPVPct` that `fn_SpendKPI` publishes. The
 `KEEPFILTERS ( NOT ISBLANK ( … ) )` on it restates the SQL restriction rather than creating it:
 `ContractedExtended` is already NULL on every line without a contracted price, so the filter
-changes no figure. An earlier version of this page summed a `FILTER` over `POLine` and divided by
-`[Extended Price]`; the second of those is a different figure, not a different style.
+changes no figure.
 
 ```dax
 Ambiguous Contract Lines =
@@ -418,11 +389,7 @@ should have reached by now, and how much of that erosion was actually captured. 
 in the model as **columns** on `PriceErosion`, and the measures in this section only weight and
 total them.
 
-An earlier version of this section presented that arithmetic as DAX measures: `First Price`,
-`Last Price`, `Years Elapsed`, `Expected Price`, `Actual Erosion %`, `Erosion Gap per Unit` and
-`Erosion Capture % (Spend Weighted)`. None of them exists in the model, and the DAX would not even
-have run against it: it read a `POLine[OrderDateKey]` column the model does not load. Here is what
-the SQL actually does, summarised:
+What the SQL does, summarised:
 
 ```text
 ILLUSTRATIVE ONLY. Not DAX, and not model measures: this is the per-pair arithmetic in
@@ -516,13 +483,9 @@ rejection against a drawing revision issued *after* the order is Lumen's problem
 to the supplier in a business review destroys credibility faster than any number wins. That split
 needs `RejectReasonCode` at receipt grain, which this model does not carry (§1a).
 
-**It is not answered anywhere yet, and that is a gap rather than a design choice.** The column
-exists on `Fact_GoodsReceipt`; no view or procedure wraps it, so the question has to be asked with
-SQL directly against that table. An earlier draft of this document named a `usp_RejectAnalysis` in
-`sql/06_stored_procedures.sql` as the answer. There is no such procedure — the file creates six,
-and none of them is it. Saying so plainly is the point: the alternative is a reader assuming the
-Power BI rejected-value figure is already attributed, which is exactly the assumption this section
-exists to prevent.
+**That split is a known gap.** The column exists on `Fact_GoodsReceipt`, but no view or procedure wraps
+it, so the question has to be asked with SQL directly against that table. The rejected-value figure in
+Power BI is therefore not attributed to a cause.
 
 ```dax
 Receipts Booked =
@@ -627,7 +590,7 @@ VAR OffContract = SUM ( RenegotiationQueue[OffContractSpend] )
 RETURN
     -- A score belongs to ONE part-vendor pair on the queue. At a total, or for
     -- a pair not on it, the SELECTEDVALUEs are BLANK and BLANK <= 2 is TRUE, so
-    -- this used to invent a score (33 or 37) for rows that have none.
+    -- without this guard the measure would invent a score for rows that have none.
     IF (
         ISEMPTY ( RenegotiationQueue ) || NOT HASONEVALUE ( Dim_Part[PartKey] ) || NOT HASONEVALUE ( Dim_Vendor[VendorKey] ),
         BLANK (),
@@ -645,12 +608,12 @@ They agree by inspection; the validator does not compare this measure with the q
 
 **It is BLANK everywhere except on one part–vendor pair that is on the queue.** The three
 `SELECTEDVALUE`s are BLANK at a total or with several parts or vendors in context, and DAX compares
-BLANK as 0, so the score used to be invented for rows that have none: 4 + 20 + 3, plus 6 or 10.
+BLANK as 0, so without the guard the measure would invent a score for rows that have none.
 
 **The contract term reads the queue, not `[Maverick Spend]`.** `RenegotiationQueue[OffContractSpend]`
 is the pair's off-contract spend over the trailing twelve months with duplicated requisitions
-excluded, which is the figure SQL scored. An earlier version of this page used `[Maverick Spend]`,
-which answers over all history, duplicates included, and over whatever dates the page has selected.
+excluded, which is the figure SQL scored. `[Maverick Spend]` answers over all history, duplicates
+included, and over whatever dates the page has selected.
 
 ---
 
@@ -691,10 +654,9 @@ DIVIDE (
 ```
 
 **A ratio that must ignore a slicer on its own table.** It answers *what share of the whole queue
-does this quarter's work cover*, and a queue page would normally open with its
-`IsThisQuarter` slicer on True. With the slicer on True, the old ratio of `[This Quarter Opportunity]`
-to `[Queue Opportunity]` compared this quarter with itself and read 100.0. So the numerator's
-filter stays plain, replacing the slicer, and the denominator clears `IsThisQuarter` alone. A buyer,
+does this quarter's work cover*, and the queue page opens with its `IsThisQuarter` slicer on True. A
+plain ratio of `[This Quarter Opportunity]` to `[Queue Opportunity]` would then compare this quarter
+with itself and read 100.0. So the numerator's filter stays plain, replacing the slicer, and the denominator clears `IsThisQuarter` alone. A buyer,
 category or vendor filter still applies to both sides, so the measure reads each buyer's own
 coverage. The `+ 0` makes a slice with queued pairs but none this quarter (12 of the 36 vendors,
 and every `ACCEPT` pair) read 0.0% rather than BLANK.
@@ -702,8 +664,8 @@ and every `ACCEPT` pair) read 0.0% rather than BLANK.
 Clearing one column is exact only while `IsThisQuarter` is the sole slicer on a
 `RenegotiationQueue` column. Power BI merges slicers on the same table into one combined filter
 (auto-exist), so with a second slicer on, say, `ActionCode`, clearing `IsThisQuarter` would leave
-`ActionCode` cut down to the actions that have pairs this quarter. Keeping a page's
-cards out of the slicer's reach avoids the question.
+`ActionCode` cut down to the actions that have pairs this quarter. The report keeps the page's cards
+out of the slicer's reach, which avoids the question.
 
 ---
 
@@ -718,9 +680,7 @@ are in the [complete reference](#complete-reference) and differ only in the valu
 metric name and the direction of the comparison.
 
 > **`Target Value` and `Warning Value` are not measures.** They are the `TargetValue` and
-> `WarningValue` **columns** of `Ref_SpendTargets`, read inside each Colour and Status measure. An
-> earlier version of this section showed them as two stand-alone measures for readability; they
-> were never in the model, and have been removed from this page.
+> `WarningValue` **columns** of `Ref_SpendTargets`, read inside each Colour and Status measure.
 
 ```dax
 Erosion Capture Colour =
@@ -825,21 +785,10 @@ to answer it over a window other than the published one. That is why the RAG col
 to the TTM variants: colouring an all-history figure against a TTM target is a red light with no
 meaning.
 
-**Why the window comes from a table rather than from the data.** The first draft, never built,
-was:
-
-```text
-ILLUSTRATIVE ONLY: the first draft of Spend (TTM), shown for the bug it had. Not a model measure.
-
-VAR EndDate = CALCULATE ( MAX ( POLine[OrderDate] ), ALL ( POLine ) )
-RETURN CALCULATE ( [Extended Price], DATESINPERIOD ( Dim_Date[Date], EndDate, -12, MONTH ) )
-```
-
-which is correct today and correct by coincidence. The last order in this dataset happens to fall
-on 2025-12-31, so "twelve months back from the newest row" and "twelve months back from the
-reporting date" are the same window. Had the last order landed on 29 December, `DATESINPERIOD`
-would have started on 30 December 2024 and pulled two extra days of the prior year into every
-headline figure — silently, with no error and no visible symptom.
+**Why the window comes from a table rather than from the data.** Anchoring on the newest order date would
+give the same window today only because the last order happens to fall on 2025-12-31. Had it landed on
+29 December, the window would have started two days earlier and every headline figure would have moved,
+with no error shown.
 
 An anchor that means *wherever the data happens to end* is not the same as one that means *the
 reporting date*. `Ref_Reporting` holds one row read straight out of `fn_SpendKPI`, so the model and
@@ -853,15 +802,12 @@ these measures where they are.
 
 ---
 
-## 11. Verifying this document is true
+## 11. Verifying the model
 
-- **`Validate_PowerBI_Model.ps1`** queries the live model in DAX and reconciles it against the SQL
-  that produces each figure: the row counts, the all-history totals, the TTM scorecard, the erosion
-  figures, the queue, the reporting anchor, the cost index for every vendor and every buyer, and the
-  queue for every buyer and row by row. Run it after any change here. It proves Power BI and SQL agree, not that either is right.
-
-A measure file that has drifted from the model is exactly as misleading as the model-shape section
-this document had to have rewritten.
+`Validate_PowerBI_Model.ps1` queries the live model in DAX and reconciles it against the SQL that
+produces each figure: the row counts, the all-history totals, the TTM scorecard, the erosion figures,
+the queue, the reporting anchor, the cost index for every vendor and every buyer, and the queue for
+every buyer and row by row. It proves that Power BI and SQL agree, not that either is right.
 
 ---
 

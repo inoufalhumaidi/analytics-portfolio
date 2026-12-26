@@ -52,7 +52,7 @@ EXTRACTS = Path(__file__).resolve().parent.parent / "erp_extracts"
 # SQL figures no extract carries, quoted; validate_app.py fails if the literal
 # moves. vw_VerificationQueue's capacity (six rigs x 30 h, sql/05); one Field run
 # in airframe hours (Ref_TestLevelRank, sql/01); the gate usp_RunDataQualityChecks
-# prints rather than returns (case study l.265; tolerance literal in sql/04).
+# prints rather than returns (case study l.270; tolerance literal in sql/04).
 SQL_RIG_HOURS_PER_WEEK = 180.0
 SQL_FIELD_HOURS_PER_RUN = 8.0
 SQL_GATE_PCT, SQL_GATE_TOLERANCE_PCT = 1.779, 2.000

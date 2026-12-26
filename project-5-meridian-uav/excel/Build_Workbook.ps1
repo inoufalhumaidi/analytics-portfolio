@@ -27,15 +27,13 @@ FOUR THINGS THIS SCRIPT DOES IN A PARTICULAR ORDER, AND WHY
 
  2. NO DYNAMIC ARRAYS.
     FILTER, SORT, UNIQUE and XLOOKUP do not exist in Excel 2019 or LibreOffice.
-    A portfolio workbook that only opens in a current Microsoft 365 build is a
-    workbook most reviewers cannot open. SUMPRODUCT, INDEX/MATCH and COUNTIFS
+    The workbook has to open in both. SUMPRODUCT, INDEX/MATCH and COUNTIFS
     throughout.
 
  3. THE DASHBOARD LOOKS ROWS UP BY NAME.
-    Project 1 shipped a dashboard that read a total from a fixed row offset.
-    Someone inserted a KPI row above it and the cost went to -163,307.32 --
-    still formatted as currency, still plausible. Lookups here are by label and
-    the helper raises if the label is not found.
+    With a fixed row offset, inserting a KPI row would make a total read the
+    wrong figure with no error. Lookups here are by label and the helper raises
+    if the label is not found.
 
  4. PERSONAL METADATA IS STRIPPED BEFORE SAVING.
     RemovePersonalInformation. A workbook published from a personal machine
@@ -517,7 +515,7 @@ in
     $v.Range('A1').Font.Size = 14; $v.Range('A1').Font.Bold = $true; $v.Range('A1').Font.Color = $NAVY
     $v.Range('A2').Value2 = 'Each row recomputes a figure in Excel from the raw extract and compares it to what SQL published. A workbook that agrees with itself proves nothing.'
     $v.Range('A2').Font.Italic = $true; $v.Range('A2').Font.Color = $GREY
-    $v.Range('A3').Value2 = 'This proves the two AGREE. It does not prove either is right -- Project 1 shipped a workbook and a view that agreed exactly and were both wrong, because both came from the same flawed written definition.'
+    $v.Range('A3').Value2 = 'This proves the two AGREE. It does not prove either is right: two tools built from the same flawed definition also agree.'
     $v.Range('A3').Font.Italic = $true; $v.Range('A3').Font.Color = $RED
 
     $v.Range('A5').Value2 = '#'; $v.Range('B5').Value2 = 'CHECK'
@@ -600,7 +598,7 @@ in
         '',
         'WHAT IS DELIBERATELY NOT HERE',
         '  No dynamic-array formulas. FILTER, SORT, UNIQUE and XLOOKUP would break this file on Excel 2019 and LibreOffice.',
-        '  No macros. A portfolio workbook that asks a reviewer to enable content is a workbook they will not open.',
+        '  No macros.',
         '  No pasted headline figures. Both sides of the comparison are computed here, because a comparison where one side is copied from the other proves nothing.',
         '',
         'DATA DISCLOSURE',

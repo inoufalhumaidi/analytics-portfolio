@@ -18,10 +18,8 @@ WHY A SEPARATE SCRIPT
     Excel workbook is held to.
 
     Note what this can and cannot prove. It proves Power BI and SQL agree. It
-    does not prove either is right: Project 1 in this portfolio had an Excel
-    workbook and a SQL view that agreed exactly with each other and were both
-    wrong, because both were derived from the same flawed written definition.
-    Agreement is necessary, not sufficient.
+    does not prove either is right: two tools built from the same flawed
+    definition also agree. Agreement is necessary, not sufficient.
 
 USAGE
     Open the model in Power BI Desktop (or leave the Build script's session

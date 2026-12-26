@@ -23,26 +23,13 @@ WHY THE EXPECTED FIGURES ARE HARD-CODED STRINGS
     cannot fail: both sides move together. Each expected string below is typed
     in as the case study prints it, with the line it comes from, so a changed
     extract, a changed format or a changed rounding rule all FAIL here.
-    CS = case_study/Vantage_Receivables_Case_Study.md, RM = README.md.
-
-FIGURES THE APP BUILD CORRECTED (2026-09-29)
-
-    Building this app found figures where the case study and SQL disagreed.
-    Each was settled in SQL, then fixed at the source: see
-    docs/data_validation_report.md section 3.6.
-    - 10-13 per collector on today's list (CS line 238, RM line 135);
-    - broken promises: 255 in the register, 239 of them in the High risk
-      tier worth $607,759 (CS lines 180 and 276, RM line 93);
-    - the paper collections gap, now derived from the CEIs as published:
-      0.75 at 2024-06 (CS line 193) and 1.65 at 2025-12.
-    Accounts with a past-due balance: 262, as RM line 131 prints (the other
-    10 of the 272 queued accounts carry only disputed balances).
+    CS = case_study/Vantage_Receivables_Case_Study.md.
 
 WHY THE WORDING IS CHECKED TOO
 
-    Some sentences the app once showed were false against its own data
-    ("these accounts must not be called" over 97 accounts, 15 of them on
-    today's call list). RETIRED lists them per screen; each must not return.
+    A sentence can be false against the data beside it ("these accounts must
+    not be called" over 97 accounts, 15 of them on today's call list). RETIRED
+    lists such wordings per screen; none may appear.
     The default worklist order is checked with hard-coded rows, because a
     pandas re-sort of today's list is exactly the "ledger with a sort order"
     the queue exists to replace, and nothing else on the screen would change.
@@ -95,8 +82,7 @@ _CARD = re.compile(
 RED, AMBER, GREEN, GREY = "#c00000", "#bf8f00", "#548235", "#808080"
 NAME = {RED: "Red", AMBER: "Amber", GREEN: "Green", GREY: "Grey"}
 
-# Sentences the app once showed that were false against its own data. Each
-# must stay gone (r5-review-app-p2, 2026-09-29).
+# Wordings that would be false against the app's own data. None may appear.
 RETIRED = {
     "Granted, taken, or ours": ["What a collector can actually move",
                                 "Days of sales now sitting in receivables"],
@@ -258,14 +244,14 @@ at = open_screen("Granted, taken, or ours")
 if at:
     check_screen(at, "nothing to plug", 1)
     check_cards(at, [
-        ("DSO (countback), 2024-06", "55.85 d", "", "CS line 107; RM line 18"),
-        ("DSO (countback), 2025-12", "63.07 d", "Target 45.00", "CS lines 107, 402"),
-        ("The rise", "+7.22 d", "", "CS line 107; RM line 24"),
-        ("Granted - longer terms Vantage sold", "+1.94 d", "44.33 -> 46.27", "CS line 108; RM line 22"),
-        ("Taken - customers paying later", "+5.28 d", "11.52 -> 16.80", "CS line 109; RM line 23"),
+        ("DSO (countback), 2024-06", "55.85 d", "", "CS line 107"),
+        ("DSO (countback), 2025-12", "63.07 d", "Target 45.00", "CS lines 107, 403"),
+        ("The rise", "+7.22 d", "", "CS line 107"),
+        ("Granted - longer terms Vantage sold", "+1.94 d", "44.33 -> 46.27", "CS line 108"),
+        ("Taken - customers paying later", "+5.28 d", "11.52 -> 16.80", "CS line 109"),
         ("Of the 16.80 days taken: Vantage's own cash", "2.38 d", "$419,392.13",
          "CS lines 119, 121, 126"),
-        ("Genuine customer lateness", "14.42 d", "", "CS line 126; RM line 32"),
+        ("Genuine customer lateness", "14.42 d", "", "CS line 126"),
         ("Unapplied cash, % of open AR", "3.87%", "1.79% in 2024-06", "CS line 118"),
     ])
     check_table(table_with(at, "Component"), "DSO bridge", "Component", {
@@ -278,8 +264,8 @@ if at:
     check("  cash cycle: billing lag 1.78 d, despatch to cash 63.37 days   [CS line 82]",
           "(1.78 d)" in body and "63.37 days" in body, "caption missing or changed")
     check_status(at, [
-        ("DSO (countback), 2025-12", RED, "CS line 402"),
-        ("Unapplied cash, % of open AR", RED, "CS line 408"),
+        ("DSO (countback), 2025-12", RED, "CS line 403"),
+        ("Unapplied cash, % of open AR", RED, "CS line 409"),
     ])
     check_retired(at, "Granted, taken, or ours")
 
@@ -288,16 +274,16 @@ at = open_screen("Can the target be hit?")
 if at:
     check_screen(at, "floor the terms allow", 2)
     check_cards(at, [
-        ("DSO target", "45.00 d", "Warning at 55.00", "CS lines 154, 402"),
-        ("Weighted average terms sold", "46.68 d", "", "CS line 155; RM line 37"),
+        ("DSO target", "45.00 d", "Warning at 55.00", "CS lines 154, 403"),
+        ("Weighted average terms sold", "46.68 d", "", "CS line 155"),
         ("Collection allowance the target leaves", "-1.68 d", "", "CS line 156"),
         ("Countback DSO - the headline", "63.07 d", "", "CS line 56"),
         ("Classic DSO - the bridge", "61.59 d", "", "CS line 57"),
-        ("CEI (book)", "66.91%", "Target 85.00, warning 75.00", "CS lines 191, 404"),
+        ("CEI (book)", "66.91%", "Target 85.00, warning 75.00", "CS lines 191, 405"),
         ("CEI (cash only)", "65.26%", "Paper collections gap 1.65 pts", "CS lines 192-193"),
         ("Written off", "$702,389", "All since 2025-04", "CS line 195"),
     ])
-    check("  terms floor: 'settle near 46.7'   [CS line 158; RM line 37]",
+    check("  terms floor: 'settle near 46.7'   [CS line 158]",
           "settle near 46.7 " in text_of(at), "text missing or changed")
     check_table(table_with(at, "CEI_Book"), "CEI at both ends of the window", "YearMonth", {
         "2024-06": {"CEI_Book": "71.80", "CEI_Cash": "71.05", "PaperCollectionsGap": "0.75"},
@@ -313,13 +299,13 @@ if at:
         "BillingLagDays":    {"Value": "1.78", "TargetValue": "2.00", "WarningValue": "4.00"},
     }
     check_table(table_with(at, "TargetValue"), "scorecard", "MetricName", card, two,
-                "CS lines 402-409")
+                "CS lines 403-410")
     decision = at.success[0].value if at.success else ""
-    check("  decision: reset the target to about 55 days   [CS line 274]",
+    check("  decision: reset the target to about 55 days   [CS line 275]",
           "about 55 days" in decision and "1.68 days" in decision, decision[:120])
     check_status(at, [
-        ("Countback DSO - the headline", RED, "CS line 402"),
-        ("CEI (book)", RED, "CS line 404"),
+        ("Countback DSO - the headline", RED, "CS line 403"),
+        ("CEI (book)", RED, "CS line 405"),
     ])
     # The title says the target sits below the floor. The floor is the trailing
     # twelve-month figure, so the chart must plot it, end on 46.68 and never dip
@@ -339,18 +325,18 @@ at = open_screen("Who to call first")
 if at:
     check_screen(at, "does not re-rank", 3)
     check_cards(at, [
-        ("Open AR", "$10,847,081.49", "2,346 open invoices", "CS line 424; RM lines 231-232"),
-        ("Past due share of AR", "25.36%", "Target 15.00", "CS line 406"),
-        ("90+ share of AR", "3.35%", "Target 3.00", "CS line 407"),
-        ("Accounts with a past-due balance", "262", "272 enter the queue", "RM line 131"),
+        ("Open AR", "$10,847,081.49", "2,346 open invoices", "CS line 425"),
+        ("Past due share of AR", "25.36%", "Target 15.00", "CS line 407"),
+        ("90+ share of AR", "3.35%", "Target 3.00", "CS line 408"),
+        ("Accounts with a past-due balance", "262", "272 enter the queue", "CS line 220"),
         ("On today's list", "65", "10-13 per collector, 6 collectors",
-         "CS line 275; RM line 135 (CS line 238 says 10 to 12: doc finding F3)"),
-        ("Share of collectable exposure", "81.3%", "$640,540 of $788,318", "CS lines 238, 275"),
+         "CS lines 238, 276"),
+        ("Share of collectable exposure", "81.3%", "$640,540 of $788,318", "CS lines 238, 276"),
         ("APPLY_CASH accounts on today's list", "0", "of 51", "CS lines 235, 246 (UAT-20)"),
     ])
     check_status(at, [
-        ("Past due share of AR", RED, "CS line 406"),
-        ("90+ share of AR", AMBER, "CS line 407"),
+        ("Past due share of AR", RED, "CS line 407"),
+        ("90+ share of AR", AMBER, "CS line 408"),
     ])
     check_retired(at, "Who to call first")
     check_table(table_with(at, "BucketName"), "ageing", "BucketName", {
@@ -359,7 +345,7 @@ if at:
         "31-60":   {"Invoices": "101", "Balance": "405938.13", "SharePct": "3.7"},
         "61-90":   {"Invoices": "34", "Balance": "142966.39", "SharePct": "1.3"},
         "90+":     {"Invoices": "125", "Balance": "362863.78", "SharePct": "3.3"},
-    }, {"Invoices": whole, "Balance": two, "SharePct": one}, "CS lines 419-423")
+    }, {"Invoices": whole, "Balance": two, "SharePct": one}, "CS lines 420-424")
     actions = {
         "ESCALATE":          (19, "$758,532", "$359,632", 19),
         "COLLECTION_CALL":   (26, "$476,443", "$155,712", 15),
@@ -373,14 +359,14 @@ if at:
     mix = table_with(at, "OnTodaysList")
     check_table(mix, "actions (counts)", "ActionCode",
                 {k: {"Accounts": str(v[0]), "OnTodaysList": str(v[3])} for k, v in actions.items()},
-                whole, "CS lines 229-236; RM lines 139-145")
+                whole, "CS lines 229-236")
     check_table(mix, "actions (dollars)", "ActionCode",
                 {k: {"PastDue": v[1], "CollectableExposure": v[2]} for k, v in actions.items()},
-                dollars, "CS lines 229-236; RM lines 139-145")
+                dollars, "CS lines 229-236")
     decision = at.success[0].value if at.success else ""
-    check("  decision: start with the 19 escalations; $640,540 of the $788,318   [CS line 275]",
+    check("  decision: start with the 19 escalations; $640,540 of the $788,318   [CS line 276]",
           "19 escalations" in decision and "$640,540 of the $788,318" in decision, decision[:120])
-    check("  decision: APPLY_CASH claim is scoped to the date UAT-20 checks   [CS line 246; F-NEW-A]",
+    check("  decision: APPLY_CASH claim is scoped to the date UAT-20 checks   [CS line 246]",
           "0 of them on today's list at 2025-12-31 (UAT-20 checks this date)" in decision,
           decision[-200:])
 
@@ -422,14 +408,14 @@ if at:
           and "are not called at all" in text_of(at), "text missing or changed")
     check_retired(at, "Cash already banked")
     check_cards(at, [
-        ("Accounts holding unmatched cash", "97", "$419,392.13", "CS lines 119, 259"),
+        ("Accounts holding unmatched cash", "97", "$419,392.13", "CS lines 119, 260"),
         ("Unmatched cash, in days of DSO", "2.38 d", "$176,118", "CS line 121"),
-        ("Past due that would be wrongly chased", "$409,640", "", "CS lines 260, 272"),
-        ("Receipts with no application at all", "57", "", "CS lines 259, 272"),
-        ("Oldest receipt with an unapplied remainder", "679 days", "", "CS lines 260, 272"),
-        ("Duplicate cash receipts", "96", "$371,039.99", "CS line 204; RM line 159"),
-        ("Open AR mis-stated by", "3.421%", "1.000%", "CS line 211; RM line 157"),
-        ("Checks that found nothing", "6 of 12", "", "RM line 50; CS lines 204-209"),
+        ("Past due that would be wrongly chased", "$409,640", "", "CS lines 261, 273"),
+        ("Receipts with no application at all", "57", "", "CS lines 260, 273"),
+        ("Oldest receipt with an unapplied remainder", "679 days", "", "CS lines 261, 273"),
+        ("Duplicate cash receipts", "96", "$371,039.99", "CS line 204"),
+        ("Open AR mis-stated by", "3.421%", "1.000%", "CS line 211"),
+        ("Checks that found nothing", "6 of 12", "", "CS lines 204-209"),
     ])
     check_table(table_with(at, "AnomalyType"), "data quality", "AnomalyType", {
         "DUPLICATE_RECEIPT":       {"Anomalies": "96", "AmountAtRisk": "371039.99"},
@@ -440,7 +426,7 @@ if at:
         "DUE_DATE_TERMS_MISMATCH": {"Anomalies": "52", "AmountAtRisk": "12727.40"},
     }, {"Anomalies": whole, "AmountAtRisk": two}, "CS lines 204-209")
     decision = at.success[0].value if at.success else ""
-    check("  decision: together $790,432 of mis-stated or unusable receivables   [CS line 282]",
+    check("  decision: together $790,432 of mis-stated or unusable receivables   [CS line 283]",
           "$790,432" in decision, decision[:160])
 
 # ---------------------------------------------------------------- 5
@@ -448,26 +434,24 @@ at = open_screen("Green lights, failing cohorts")
 if at:
     check_screen(at, "cohort", 2)
     check_cards(at, [
-        ("Billing lag, portfolio", "1.78 d", "Target 2.00", "CS lines 171, 409; RM line 94"),
-        ("Southeast, 2025-01", "1.56 d", "", "CS line 171; RM line 94"),
-        ("Southeast, 2025-12", "4.78 d", "", "CS line 171; RM line 94"),
-        ("Accounts over their credit limit", "1", "C0297 at 106.10%", "CS lines 172, 415"),
-        ("Credit utilisation target", "80.00%", "100.00%", "CS line 411"),
-        # SQL-verified, not as the documents print it (see the docstring):
-        # CS lines 180, 276 and RM line 93 still say 244 / $625,642.
+        ("Billing lag, portfolio", "1.78 d", "Target 2.00", "CS lines 171, 410"),
+        ("Southeast, 2025-01", "1.56 d", "", "CS line 171"),
+        ("Southeast, 2025-12", "4.78 d", "", "CS line 171"),
+        ("Accounts over their credit limit", "1", "C0297 at 106.10%", "CS lines 172, 416"),
+        ("Credit utilisation target", "80.00%", "100.00%", "CS line 412"),
         ("Broken promises, High risk tier", "239", "$607,759 promised and not paid; "
-         "255 broken in the whole register", "SQL fn_PromiseKeptRate 2025-12-31, finding F4"),
+         "255 broken in the whole register", "CS lines 180, 277"),
     ])
-    check_status(at, [("Billing lag, portfolio", GREEN, "CS line 409")])
+    check_status(at, [("Billing lag, portfolio", GREEN, "CS line 410")])
     # 1.56 d is under the 2.00 target: red or amber would claim a breach.
     se = cards(at).get("Southeast, 2025-01")
-    check("  card 'Southeast, 2025-01' not drawn red or amber   [CS line 409 target 2.00]",
+    check("  card 'Southeast, 2025-01' not drawn red or amber   [CS line 410 target 2.00]",
           se is not None and se[2] not in (RED, AMBER),
           f"drawn {NAME.get(se[2], se[2]) if se else 'no such card'}")
     check_retired(at, "Green lights, failing cohorts")
     credit = table_with(at, "CreditUtilizationPct")
     above = None if credit is None else int((credit["CreditUtilizationPct"] > 80).sum())
-    check("  credit table: three accounts above the 80% target   [CS lines 172, 415]",
+    check("  credit table: three accounts above the 80% target   [CS lines 172, 416]",
           above == 3, f"found {above}")
 
 print("-" * 78)

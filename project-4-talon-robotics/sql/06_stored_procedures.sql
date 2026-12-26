@@ -16,9 +16,7 @@ EVERY PROCEDURE VALIDATES ITS ARGUMENTS AND RAISES
 
     An out-of-range build silently returning an empty result set is
     indistinguishable, to the caller, from a build where nothing was
-    outstanding. One of those is a typo and the other is a milestone. Project 1
-    in this portfolio shipped exactly that ambiguity and it was only found by
-    checking an exit code.
+    outstanding. One of those is a typo and the other is a milestone.
 
 DATA DISCLOSURE: Talon Robotics is fictional; all data is synthetic. No
 confidential data and no production-system claim is involved.

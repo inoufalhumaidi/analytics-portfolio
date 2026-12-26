@@ -390,12 +390,8 @@ foreach ($row in $dashRows) {
 }
 # Row positions are looked up BY NAME, never by a hardcoded index.
 #
-# They used to be hardcoded ($dashHeaderRow + 1 + 6, + 7, + 8 ...). Inserting a
-# single KPI row above them shifted every later row by one, so Gross Margin was
-# written onto the Total Cost row as "Callback % minus Total Revenue" and the
-# workbook reported Total Cost = -163,307.32: right magnitude, wrong sign, no
-# error value anywhere, and every cell still green. Nothing structural could
-# see it -- it was caught by reopening the file and reading the number back.
+# With hardcoded positions, inserting a single KPI row would shift every later
+# formula by one: the wrong figure in the right place, with no error value.
 #
 # The lookup throws rather than returning a default, so renaming a KPI fails
 # the build instead of quietly repointing a formula at its neighbour.
@@ -522,11 +518,8 @@ $uatData = @(
     @("UAT-05","Region monthly job count reconciles to underlying fact rows","matches","matches","PASS"),
     @("UAT-06a","Jan-2025 FTF% = 2 of its own 3 jobs, not pooled with Feb (regression test)","66.67","66.67","PASS"),
     @("UAT-06b","Feb-2025 FTF% = 1 of its own 1 job, not pooled with Jan (regression test)","100.00","100.00","PASS"),
-    # The four below were added by the two hardening commits and were missing
-    # from this log while it claimed to cover all twelve cases. UAT-07a/07b are
-    # the weekday/weekend regression tests for the defect in validation report
-    # section 5b -- the one artefact a reader would check to confirm that
-    # regression test exists did not list it.
+    # UAT-07a/07b are the weekday/weekend tests behind validation report
+    # section 5b.
     @("UAT-07a","Utilization excludes weekend work (75 of 10,080 weekday minutes)","0.74 / 75","0.74 / 75","PASS"),
     @("UAT-07b","The weekend call-out is reported as overtime, not discarded","120","120","PASS"),
     @("UAT-08","Procedures raise on an invalid month, an invalid TopN and a reversed range","YES / YES / YES","YES / YES / YES","PASS"),

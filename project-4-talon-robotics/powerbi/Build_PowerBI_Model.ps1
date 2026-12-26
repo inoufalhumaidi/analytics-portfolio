@@ -286,10 +286,7 @@ SELECT AsOfBuild, AsOfDate FROM dbo.vw_ReadinessKPI
 $model.Tables.Add($tRep) | Out-Null
 
 $model.SaveChanges() | Out-Null
-# Counted, not asserted. This read "11 tables created" while the script added
-# twelve -- Ref_Reporting arrived last and the literal above it never moved. A
-# hardcoded count of a thing the code builds is a claim that rots silently,
-# and the measure count forty lines below already does this correctly.
+# Counted from the model, so the message cannot drift from what the script builds.
 Write-Host "  $($model.Tables.Count) tables created"
 
 # -----------------------------------------------------------------------------
@@ -453,8 +450,8 @@ New-Measure $Q "Rig Weeks Outstanding" "DIVIDE ( [Rig Hours Outstanding], 180 )"
 New-Measure $Q "Airframe Hours Outstanding" "SUM ( Queue[AirframeHours] )" '#,0.0' "04 Queue"
 New-Measure $Q "Schedulable This Week" "CALCULATE ( COUNTROWS ( Queue ), KEEPFILTERS ( Queue[IsThisWeek] = TRUE () ) )" '#,0' "04 Queue"
 # The share of the WHOLE outstanding queue that fits this week, whatever a
-# slicer on IsThisWeek says: with a slicer on True the
-# old ratio compared this week with itself and read 100.0. The numerator's
+# slicer on IsThisWeek says: with the page's slicer on True a plain
+# ratio would compare this week with itself and read 100.0. The numerator's
 # filter stays plain on purpose; the denominator clears that one column.
 New-Measure $Q "Week Coverage %" @"
 DIVIDE (

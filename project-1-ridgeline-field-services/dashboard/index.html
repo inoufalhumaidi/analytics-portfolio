@@ -19,7 +19,7 @@
 :root{
   color-scheme: dark;
 
-  /* Palette (§2.1): the only solid colors. Everything else is an alpha of one. */
+  /* Palette: the only solid colors. Everything else is an alpha of one. */
   --green-night: #1a2e18;
   --green-deep: #243a21;
   --green: #2e4a2a;
@@ -32,11 +32,11 @@
   --pink: #e89cb1;
   --pink-deep: #d27e96;
 
-  /* Type (§3.1) */
+  /* Type */
   --font-serif: "Source Serif 4", "Source Serif Pro", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
 
-  /* Shape, layout, motion (§4, §5.5, §9) */
+  /* Shape, layout, motion */
   --radius-panel: 8px;
   --radius-control: 6px;
   --radius-data: 3px;
@@ -50,7 +50,7 @@
   --blur-control: 8px;
   --glow-soft: 0 0 20px rgba(200, 212, 184, .18);
 
-  /* Forest roles (§2.3) */
+  /* Forest roles */
   --surface-canvas: var(--green-night);
   --surface-panel-solid: #284225;
   --surface-hover: rgba(239, 231, 212, .08);
@@ -64,7 +64,7 @@
   --accent-strong: var(--pink-deep);
   --focus-ring: var(--pink);
 
-  /* Forest materials (§5) */
+  /* Forest materials */
   --atmo-base: linear-gradient(180deg, var(--green-deep), var(--green-night));
   --atmo-lights:
     radial-gradient(840px 460px at 88% -20%, rgba(232, 156, 177, .18), transparent 65%),
@@ -91,7 +91,7 @@
   --critical: var(--pink);      --critical-ink: var(--green-night); /* attention / breach */
   --ink-muted: var(--text-secondary); /* legacy name the data-quality cards still read */
 
-  /* Data series (§2.5): 1 rose (focal), 2 cream (comparison). Bars for series
+  /* Data series: 1 rose (focal), 2 cream (comparison). Bars for series
      1 and 2 use the gradients defined in the hidden <svg> below the top bar. */
   --series-a: var(--pink);
   --series-b: var(--cream);
@@ -104,12 +104,12 @@
   --seq-650: var(--olive);
 }
 
-/* No backdrop-filter: glass turns near-opaque so text never depends on what is behind it (§5.9). */
+/* No backdrop-filter: glass turns near-opaque so text never depends on what is behind it. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root { --glass-panel: var(--surface-panel-solid); --glass-control: var(--green-deep); }
 }
 
-/* ---------- base and atmosphere (§5.1) ---------- */
+/* ---------- base and atmosphere ---------- */
 *{ box-sizing:border-box; }
 html{ background:var(--surface-canvas); color:var(--text-primary); }
 body{
@@ -158,7 +158,7 @@ a{ color:inherit; }
 /* Gradient definitions for the chart bars; painted nowhere themselves. */
 .bf-defs{ position:absolute; width:0; height:0; overflow:hidden; }
 
-/* ---------- top bar (§7.1): floats on the atmosphere, 1px hairline ---------- */
+/* ---------- top bar: floats on the atmosphere, 1px hairline ---------- */
 .topbar{
   width:min(calc(var(--container) - 2 * var(--gutter)), calc(100% - 2 * var(--gutter)));
   margin:0 auto; min-height:64px; padding:12px 0;
@@ -172,8 +172,8 @@ a{ color:inherit; }
 .wordmark span{ display:block; color:var(--text-secondary); }
 .tagline{ flex:1 1 360px; max-width:680px; font-size:15px; line-height:1.5; color:var(--text-secondary); }
 
-/* Glass pills (§7.4): Level 3 capsule with the sage → rose tint. The scope
-   pill is the view's one glowing pill group (§5.6). Block-level text inside
+/* Glass pills: Level 3 capsule with the sage → rose tint. The scope
+   pill is the view's one glowing pill group. Block-level text inside
    (not flex) so the spaces around the bold run survive. */
 .datadisclosure,
 .scope-chip{
@@ -191,7 +191,7 @@ a{ color:inherit; }
 
 .wrap{ max-width:var(--container); margin:0 auto; padding:0 var(--gutter) 40px; }
 
-/* ---------- page head: the business question is the page's one sheen title (§3.3) ---------- */
+/* ---------- page head: the business question is the page's one sheen title ---------- */
 .question-bar{
   display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center;
   gap:16px 24px; padding:40px 0 32px;
@@ -215,7 +215,7 @@ a{ color:inherit; }
   .question-bar .q-text{ background:none; -webkit-text-fill-color:currentColor; }
 }
 
-/* ---------- KPI cards (§7.5): tinted glass, rose headline numerals ---------- */
+/* ---------- KPI cards: tinted glass, rose headline numerals ---------- */
 .tiles{ display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:12px; }
 .tile{
   min-width:0; padding:16px;
@@ -319,7 +319,7 @@ svg{ display:block; overflow:visible; }
 .hoverable{ cursor:default; }
 .hit{ fill:transparent; }
 
-/* Tooltip (§7.4): opaque, because it sits over bright bars. */
+/* Tooltip: opaque, because it sits over bright bars. */
 .tooltip{
   position:fixed; pointer-events:none; z-index:50; max-width:240px;
   padding:8px 12px; opacity:0; transition:opacity var(--duration-hover) var(--ease-settle);
@@ -335,7 +335,7 @@ svg{ display:block; overflow:visible; }
   text-transform:uppercase; color:var(--text-secondary);
 }
 
-/* ---------- priority queue (§7.5 data table) ---------- */
+/* ---------- priority queue ---------- */
 .table-panel{ overflow-x:auto; padding:8px 20px 8px; }
 .queue-table{ width:100%; min-width:960px; border-collapse:collapse; }
 .queue-table th{
@@ -403,7 +403,7 @@ footer code{
   padding:1px 6px; border-radius:var(--radius-data); overflow-wrap:anywhere;
 }
 
-/* ---------- responsive (§4.3) ---------- */
+/* ---------- responsive ---------- */
 @media (max-width: 1279px){
   .tiles, .dq-strip{ grid-template-columns:repeat(6, minmax(0, 1fr)); }
   .tile, .dq-card{ grid-column:span 2; }
@@ -448,7 +448,7 @@ footer code{
   :is(#chart-utilization, #chart-sla, #chart-seasonality, #chart-skill) > .legend{ position:sticky; left:0; width:min(100%, 100cqw); }
 }
 
-/* ---------- reduced motion and forced colors (§9, §5.9) ---------- */
+/* ---------- reduced motion and forced colors ---------- */
 @media (prefers-reduced-motion: reduce){
   *, *::before, *::after{
     transition-duration:.001s !important; animation-duration:.001s !important; animation-iteration-count:1 !important;
@@ -472,10 +472,10 @@ footer code{
 
 <svg class="bf-defs" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
   <defs>
-    <!-- §2.5 series 1 (--bar-a) and series 2 (--bar-b), laid along horizontal bars: base deep, tip light -->
+    <!-- series 1 (--bar-a) and series 2 (--bar-b), laid along horizontal bars: base deep, tip light -->
     <linearGradient id="bf-bar-a-h" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--pink-deep)"/><stop offset="1" style="stop-color:var(--pink)"/></linearGradient>
     <linearGradient id="bf-bar-b-h" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--cream-2)"/><stop offset="1" style="stop-color:var(--cream)"/></linearGradient>
-    <!-- §5.7 area fill under the focal line: rose .24 fading to 0, top-down -->
+    <!-- area fill under the focal line: rose .24 fading to 0, top-down -->
     <linearGradient id="bf-area-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--pink);stop-opacity:.24"/><stop offset="1" style="stop-color:var(--pink);stop-opacity:0"/></linearGradient>
   </defs>
 </svg>
@@ -569,7 +569,7 @@ const DATA = {
   function fmtMoney(v){ return '$'+Math.round(v).toLocaleString('en-US'); }
 
   const REGION_ORDER = ["North Metro","South Metro","East Valley","West Hills","Central District"];
-  // BLUSHEDFOREST §2.5: South Metro, the underutilization story, is the focal
+  // South Metro, the underutilization story, is the focal
   // series 1 (rose gradient); the other regions are series 2 (cream gradient).
   const REGION_COLOR = {
     "North Metro": 'url(#bf-bar-b-h)',
@@ -711,7 +711,7 @@ const DATA = {
     function lineStroke(vals, colorVar){
       svg.appendChild(el('path',{d:pathFor(vals,false), fill:'none', stroke:colorVar, 'stroke-width':2}));
     }
-    areaFill(hvac,'url(#bf-area-a)'); // series 2 (Electrical) takes no area fill (§5.7)
+    areaFill(hvac,'url(#bf-area-a)'); // series 2 (Electrical) takes no area fill
     lineStroke(hvac,'var(--series-hvac)'); lineStroke(elec,'var(--series-electrical)');
     // emphasize endpoints
     [hvac,elec].forEach((vals,idx)=>{

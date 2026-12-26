@@ -376,17 +376,9 @@ AS RETURN
                --
                -- The duplicate exclusion below is NOT optional. The outer CTE
                -- scopes itself with `PONumber NOT LIKE 'PO-D%'`; this
-               -- correlated subquery opens fn_POLineCost again and originally
-               -- applied only the date predicate, so every other column on the
-               -- row was computed on de-duplicated spend while the buyer was
-               -- chosen on spend inflated by duplicated requisitions.
-               --
-               -- It changed a real assignment: on LOM-0043 / VEN-029 the
-               -- duplicate line was the entire margin between two buyers, and
-               -- the negotiation was handed to BUY-03 when BUY-04 had actually
-               -- placed the most spend. One pair in 185 -- which is why it
-               -- survived: a filter dropped in a nested scope is invisible
-               -- unless you diff the two populations.
+               -- correlated subquery opens fn_POLineCost again, so it needs
+               -- the same filter. Without it the buyer would be chosen on
+               -- spend that includes duplicated requisitions.
                PrimaryBuyer = (SELECT TOP 1 c2.BuyerKey
                                FROM dbo.fn_POLineCost(@AsOf) c2
                                WHERE c2.PartKey = c.PartKey AND c2.VendorKey = c.VendorKey

@@ -4,54 +4,42 @@ Project 5 — Meridian UAV Services: Predictive Maintenance
 Script:  07_uat_test_cases.sql
 Purpose: 35 acceptance tests. Raises and stops on failure.
 
-WHAT THIS SUITE LEARNED FROM THE FOUR PROJECTS BEFORE IT
+HOW THESE CASES ARE WRITTEN
 
 1.  ASSERT VALUES, NOT PROPERTIES.
-    'Compliance is between 0 and 100' holds under every transformation that
-    preserves it, including the bug it was written to catch. Project 3's index
-    test asserted 'index >= 100' and passed against a measure that returned
-    exactly 100.00 for all 36 vendors because of a join fan-out. Where a number
-    is knowable, this suite asserts the number.
+    'Compliance is between 0 and 100' is true of many wrong answers. Where a
+    number is knowable, this suite asserts the number.
 
 2.  A SUITE THAT RUNS PART OF ITSELF MUST NOT REPORT SUCCESS.
-    Project 2 printed '8 passed, 0 failed' after a suite that was supposed to
-    run 14. @ExpectedCases is checked at the end and the run fails if the count
+    @ExpectedCases is checked at the end and the run fails if the count
     does not match, so a case deleted, skipped or lost to an early exit is
     itself a failure.
 
 3.  THE RESULTS TABLE MUST OUTLIVE THE TRANSACTION.
-    #UATResults is created BEFORE the fixture transaction. Project 4 created it
-    inside, so ROLLBACK dropped it and the failure-detail SELECT reported
-    'Invalid object name' instead of the failures -- a branch that only ever
-    executes when something fails, which is exactly why it shipped.
+    #UATResults is created BEFORE the fixture transaction, so ROLLBACK cannot
+    drop it and hide the failures it holds.
 
 4.  A FIXTURE MUST CREATE WHAT IT TESTS.
-    Project 4's UAT-06 selected a row that the generator later stopped
-    producing; the case returned NULL and passed. Fixtures here build their own
-    rows rather than hoping for one.
+    A fixture that selects an existing row can stop testing anything when the
+    generated data changes. Fixtures here build their own rows.
 
 5.  THE TESTS MUST BE ABLE TO FAIL.
     UAT-27 and UAT-28 deliberately break something and assert the detection
     fires. A suite that has only ever passed has not been shown to work.
 
 6.  A TEST MUST EXERCISE THE SHIPPED CODE, NOT A COPY OF IT.
-    UAT-27 originally pasted DQ-06's self-join into the test. The two had no
-    dependency on each other, so breaking the shipped check left the test green
-    -- and because DQ-06 has never fired on the real data, a broken DQ-06 and a
-    working one were indistinguishable. The predicate now lives in
-    vw_DQ_OverlappingInstalls and both call it.
+    DQ-06's rule lives in vw_DQ_OverlappingInstalls, and both the shipped check
+    and UAT-27 read it, so breaking the check breaks the test.
 
 7.  AN OPTIMISATION IS A CLAIM, AND CLAIMS GET TESTED.
     UAT-35 recomputes the alert set the slow way and requires it to match the
     materialised fast path install for install, lead time for lead time. A fast
     answer that disagrees with the slow one is worse than the slow one.
 
-WHAT A REVIEW OF THIS SUITE FOUND
-    Cases 29 to 34 exist because a review of the first 28 found defects that all
-    28 passed over: a population filtered on a today-attribute, component
-    windows inclusive at both ends, a feature view with no window predicate at
-    all, and a fingerprint blind to the three columns the findings rest on.
-    Every one of those is now asserted.
+WHAT CASES 29 TO 34 COVER
+    Fleet membership by date rather than by today's status, one component per
+    sortie at a changeover, sensor readings inside the fitted window, lives with
+    impossible dates, and a check behind every published target.
 
 DATA DISCLOSURE
     Meridian UAV Services is fictional and all data is synthetic. No
@@ -97,16 +85,13 @@ INSERT INTO #UATResults VALUES ('UAT-01', 'Fact row counts match the published d
     'Sorties / installs / sensor readings / maintenance events. The reading count fell by 739 when the handover-day phantom readings were removed.');
 
 -- UAT-02: determinism. The fingerprint is computed over BUSINESS keys and
--- measured values, never over identity values -- the first version used
--- surrogate keys and changed whenever the object catalog changed.
+-- measured values, never over identity values, which change with the catalog.
 /*
 BIGINT, and over the columns that drive the findings.
 
-The first version was CHECKSUM_AGG over SortieID, FlightMinutes, Landings and
-PayloadKg. Two problems, both of which let a changed fleet reproduce the same
-number: CHECKSUM_AGG aggregates by XOR, so any two rows with an equal CHECKSUM
-cancel and vanish from the fingerprint; and it omitted the airframe, the mission
-profile and the date -- the three columns that decide which stress multiplier
+SUM, not CHECKSUM_AGG: CHECKSUM_AGG aggregates by XOR, so any two rows with an
+equal CHECKSUM cancel and vanish from the fingerprint. The airframe, the mission
+profile and the date are included because they decide which stress multiplier
 applies, which base it lands on, and which component accrues it.
 */
 DECLARE @fp BIGINT = (
@@ -167,7 +152,7 @@ DECLARE @rows INT = (SELECT COUNT(*) FROM dbo.fn_ComponentWear(@AsOf));
 DECLARE @keys INT = (SELECT COUNT(DISTINCT InstallKey) FROM dbo.fn_ComponentWear(@AsOf));
 INSERT INTO #UATResults VALUES ('UAT-07', 'fn_ComponentWear returns one row per install (no join fan-out)',
     CAST(@keys AS VARCHAR(20)), CAST(@rows AS VARCHAR(20)), CASE WHEN @rows = @keys THEN 1 ELSE 0 END,
-    'Project 3 shipped a fan-out that inflated numerator and denominator together.');
+    'A join fan-out would inflate numerator and denominator together.');
 
 -- UAT-08: accrued hours reconcile to an independent sum for a specific install.
 -- Computed a second way, from the raw fact table rather than through the view.
@@ -177,11 +162,6 @@ DECLARE @viaFn DECIMAL(11,4) = (SELECT FlightHours FROM dbo.fn_ComponentWear(@As
 /*
 The independent side restates the SAME RULE a different way -- it does not use
 a different rule.
-
-The first version summed every sortie from the install date onward, which is the
-old inclusive-at-both-ends window. When the handover rule was corrected, this
-case failed by 0.65 flight hours and the failure was correct: the two sides were
-implementing different specifications, so agreement would have meant nothing.
 
 What reconciliation is worth testing here is the JOIN, the WINDOW and the
 FILTER, reached from the raw fact tables rather than through the view. The
@@ -231,10 +211,9 @@ INSERT INTO #UATResults VALUES ('UAT-08', 'Accrued flight hours reconcile agains
 /*
 The guard is AND, not OR.
 
-The first version read '@fitPrior <> 364 OR @fitPrior = 0'. A function returning
-nothing satisfies the first clause -- 0 <> 364 -- so the case passed on an empty
-result set, which is the single outcome it was written to catch. The zero guard
-inverted the test it was guarding.
+With '@fitPrior <> 364 OR @fitPrior = 0', a function returning nothing would
+satisfy the first clause -- 0 <> 364 -- and the case would pass on an empty
+result set, which is the outcome it is here to catch.
 */
 DECLARE @fitPrior INT = (SELECT COUNT(*) FROM dbo.fn_ComponentWear(@Prior) WHERE IsInFleetAsOf = 1);
 -- The VALUE, not just 'differs and is non-empty'. 401 is knowable: 31 airframes
@@ -251,20 +230,12 @@ INSERT INTO #UATResults VALUES ('UAT-09', 'fn_ComponentWear responds to @AsOfDat
 /*
 UAT-10: EVERY metric must move between two dates, not just the headline one.
 
-This is the Project 4 defect made into a test. fn_ReadinessKPI accepted
-@AsOfDate and used it for every metric except work items, so one series was a
-flat line across ten months and looked entirely plausible next to the others.
-Checking that the SCORECARD changed would have passed; only checking each
+A function can accept @AsOfDate and ignore it for one metric, which then draws a
+flat line that looks plausible next to the others. Checking that the SCORECARD changed would have passed; only checking each
 metric individually catches it.
 */
 /*
 Measured across SIX dates, not two.
-
-The first version compared two dates and failed -- correctly reporting that
-AirframeAvailabilityPct and OverdueFlightCritical were identical fifteen months
-apart. Both were coincidences: 26 of 28 airframes available on both dates, and
-91 overdue flight-critical components on both. Neither was ignoring the
-parameter.
 
 Two-point equality does not distinguish 'did not move' from 'came back to the
 same place'. A metric that genuinely ignores @AsOfDate returns exactly ONE
@@ -281,7 +252,7 @@ DECLARE @unmoved INT = (
     ) z WHERE z.Distinct_ <= 1);
 INSERT INTO #UATResults VALUES ('UAT-10', 'Every fleet metric takes more than one value across six as-of dates',
     '0', CAST(@unmoved AS VARCHAR(20)), CASE WHEN @unmoved = 0 THEN 1 ELSE 0 END,
-    'A metric with one distinct value across six dates is ignoring @AsOfDate. Project 4 shipped exactly that.');
+    'A metric with one distinct value across six dates is ignoring @AsOfDate.');
 
 -- UAT-11: cumulative flight hours must be strictly increasing in @AsOfDate.
 DECLARE @hNow DECIMAL(11,4), @hThen DECIMAL(11,4);
@@ -349,8 +320,8 @@ INSERT INTO #UATResults VALUES ('UAT-17', 'Actionable and late true positives pa
     'Every caught failure is either early enough to act on or it is not.');
 
 -- UAT-18: grain. fn_AlertSummary must be one row per component code.
--- This shipped broken: a window function dragged its arguments into the
--- GROUP BY and the function returned dozens of well-formed, wrong rows.
+-- A window function that drags its arguments into the GROUP BY would return
+-- dozens of well-formed, wrong rows.
 DECLARE @sumRows INT = (SELECT COUNT(*) FROM dbo.fn_AlertSummary(@AsOf, @Thr));
 DECLARE @sumCodes INT = (SELECT COUNT(DISTINCT ComponentCode) FROM dbo.fn_AlertSummary(@AsOf, @Thr));
 INSERT INTO #UATResults VALUES ('UAT-18', 'fn_AlertSummary is one row per component code',
@@ -470,21 +441,13 @@ Everything above asserts that a clean dataset reads clean. That is only half of
 what a suite has to show: it also has to show that a dirty dataset does NOT.
 These two build their own defect, assert it is caught, and roll back.
 
-The fixtures CREATE the rows they test rather than selecting existing ones --
-Project 4 shipped a fixture that quietly stopped matching anything after the
-generator was tuned, returned NULL, and passed.
+The fixtures CREATE the rows they test rather than selecting existing ones.
 
 THE RESULTS ARE WRITTEN AFTER THE ROLLBACK, AND THAT IS THE WHOLE TRICK.
 
-Project 4's lesson was 'create the results table outside the transaction', and
-that is done above -- but it is not sufficient. A temp table INSERT is itself
-transactional, so writing the verdicts inside the fixture transaction means
-ROLLBACK discards them along with the fixture. The first run of this suite did
-exactly that: both cases executed, both passed, and 26 of 28 rows came back.
-
-Only the @ExpectedCases guard revealed it. Without that the run would have
-reported '24 passed, 2 failed' with no indication that two cases had vanished,
-which is the Project 2 failure mode this suite was built to prevent.
+Creating the results table outside the transaction is not sufficient. A temp
+table INSERT is itself transactional, so writing the verdicts inside the fixture
+transaction would let ROLLBACK discard them along with the fixture.
 
 So the verdicts go into VARIABLES, which survive the rollback, and the rows are
 written afterwards.
@@ -558,7 +521,7 @@ INSERT INTO #UATResults VALUES ('UAT-28', 'NEGATIVE: a component overdue on BOTH
 GO
 
 -- ===========================================================================
--- GROUP H -- defects a review found that groups A-G missed
+-- GROUP H -- populations, windows and targets that groups A-G do not reach
 -- ===========================================================================
 DECLARE @AsOf3 DATE = '2026-09-30';
 DECLARE @Mid   DATE = '2025-06-30';
@@ -725,8 +688,8 @@ GO
 -- ===========================================================================
 -- REPORT
 --
--- The results SELECT runs BEFORE any raise. Project 4's suite raised first and
--- the detail was never printed, so a failing run said only that it had failed.
+-- The results SELECT runs BEFORE any raise, so a failing run still prints which
+-- cases failed.
 -- ===========================================================================
 DECLARE @ExpectedCases INT = 35;
 DECLARE @Total INT = (SELECT COUNT(*) FROM #UATResults);
@@ -747,7 +710,7 @@ PRINT CONCAT('  Failed        : ', @Failed);
 The count guard.
 
 A suite that runs 19 of 28 cases and reports '19 passed, 0 failed' is reporting
-success for the nine it never ran. Project 2 did exactly that. The expected
+success for the nine it never ran. The expected
 count is asserted, so losing a case is itself a failure.
 */
 IF @Total <> @ExpectedCases

@@ -61,9 +61,9 @@ INSERT INTO #UATResults VALUES ('UAT-01','Settlement',
 UAT-02  As-of integrity: cash received AFTER the reporting date must not reduce
         a historical balance.
 
-        This is the Project 1 bug class. Filtering the date dimension while
-        joining the payment fact unfiltered lets next quarter's cash cure last
-        quarter's aging, and the trend line bends quietly towards flattery.
+        Filtering the date dimension while joining the payment fact unfiltered
+        lets next quarter's cash cure last quarter's aging, and the trend line
+        bends quietly towards flattery.
 --------------------------------------------------------------------------- */
 -- Recomputed directly rather than by subtraction from the December figure.
 -- The earlier form subtracted every application after 30 June, which now
@@ -114,9 +114,8 @@ INSERT INTO #UATResults VALUES ('UAT-04','DSO bridge',
 /* ---------------------------------------------------------------------------
 UAT-05  The same metric computed in two places agrees to the cent.
 
-        Caught during the build: fn_DSO divided before multiplying and
-        fn_DSOBridge multiplied before dividing, so the two published figures
-        for classic DSO differed by 0.01.
+        fn_DSO and fn_DSOBridge both compute classic DSO. If one divides before
+        multiplying and the other after, the two figures differ by 0.01.
 --------------------------------------------------------------------------- */
 DECLARE @dsoGap DECIMAL(18,4) = (
     SELECT ABS(b.DSO_Classic - d.DSO_Simple)
@@ -153,9 +152,9 @@ INSERT INTO #UATResults VALUES ('UAT-07','Aggregation',
 /* ---------------------------------------------------------------------------
 UAT-08  Collectable exposure is bounded and non-negative.
 
-        Caught during the build: the first version subtracted RAW disputed
-        dollars from a RISK-WEIGHTED total, and a within-terms dispute (weight
-        0.00, full face value) drove the figure below zero.
+        Subtracting RAW disputed dollars from a RISK-WEIGHTED total would let a
+        within-terms dispute (weight 0.00, full face value) drive the figure
+        below zero.
 --------------------------------------------------------------------------- */
 DECLARE @negExposure INT = (SELECT COUNT(*) FROM dbo.fn_PriorityActionQueue('2025-12-31') WHERE CollectableExposure < 0);
 DECLARE @overExposure INT = (SELECT COUNT(*) FROM dbo.fn_PriorityActionQueue('2025-12-31') WHERE CollectableExposure > WeightedExposure + 0.005);

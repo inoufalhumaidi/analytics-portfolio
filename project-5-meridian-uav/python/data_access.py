@@ -47,10 +47,7 @@ SOURCES: dict[str, tuple[str, str]] = {
     # The SAME query Export_Extracts.ps1 writes, rounding and all. Narrowing the
     # decimals is a modelling decision (the sensor does not resolve a fourth
     # digit, and a model fitted on it fits the generator's arithmetic), so it has
-    # to hold for the model whichever source it reads. This form used to be
-    # SELECT * at full precision: the published model was trained on the very
-    # digits the extract says not to trust, and the two sources gave different
-    # figures. validate_app.py compares the two to 4 decimals, so the query and
+    # to hold for the model whichever source it reads. validate_app.py compares the two to 4 decimals, so the query and
     # the export cannot drift apart unnoticed.
     "sensor_features": (
         """SELECT InstallKey, ComponentSerial, ComponentCode, LeadTimeFlightHours, TailNumber, BaseCode,
@@ -96,12 +93,9 @@ SOURCES: dict[str, tuple[str, str]] = {
         "SELECT * FROM dbo.fn_AlertEvaluation('2026-09-30', 3.40)",
         "alert_evaluation.csv",
     ),
-    # BOTH boards, matching what Export_Extracts.ps1 writes. The SQL form
-    # originally called fn_FleetKPI alone, so this dataset returned 5 rows from
-    # SQL and 8 from the extract -- the same name resolving to two different
-    # answers depending on whether a database happened to be reachable. The
-    # three missing rows were the prediction metrics, which is to say the second
-    # finding disappeared whenever the app could reach SQL.
+    # BOTH boards, matching what Export_Extracts.ps1 writes: fn_FleetKPI returns
+    # five metrics and fn_PredictionKPI the other three, so SQL and the extract
+    # give the same eight rows.
     "fleet_kpi": (
         """SELECT MetricName, MetricValue, Numerator, Denominator, TargetValue, WarningValue,
                   Direction, Unit, RAGStatus, [Description] FROM dbo.fn_FleetKPI('2026-09-30')
@@ -166,10 +160,9 @@ def _probe():
         return False
 
     # Newest driver first: "ODBC Driver N for SQL Server" by N descending, then
-    # Native Client, then the legacy "SQL Server" driver. This comment used to
-    # claim that order over a plain reverse-alphabetical sort, which picked the
-    # legacy driver ahead of Driver 18 -- and the legacy driver returns DATE
-    # columns as text where the current ones return dates.
+    # Native Client, then the legacy "SQL Server" driver. A plain
+    # reverse-alphabetical sort would pick the legacy driver ahead of Driver 18,
+    # and it returns DATE columns as text where the current ones return dates.
     def rank(name: str):
         match = re.fullmatch(r"ODBC Driver (\d+) for SQL Server", name)
         if match:
@@ -264,10 +257,8 @@ def load(name: str, *, force_csv: bool = False) -> pd.DataFrame:
 
     frame = pd.read_csv(path)  # pandas decompresses .gz by extension
 
-    # Say WHICH of the three reasons applies. The first version reported
-    # "SQL unavailable" for the one dataset that has no SQL form at all,
-    # quoting a stale error from a driver probe that had already succeeded
-    # on a different driver -- a message that was wrong twice over.
+    # Say WHICH of the three reasons applies: one dataset has no SQL form at
+    # all, so "SQL unavailable" would be wrong for it.
     if query is None:
         reason = "no SQL form; the extract is the canonical copy"
     elif force_csv:
@@ -283,13 +274,10 @@ def describe_source() -> str:
     One line naming the source, for the app's sidebar and the model's report.
 
     It names the source by its path WITHIN THE REPOSITORY and gives the reason
-    in plain words. It used to print the absolute path and the raw exception,
-    and the app shows this line to every viewer: on Streamlit Community Cloud
-    that read "CSV extracts in /mount/src/analytics-portfolio/... (SQL
-    unavailable: pyodbc not installed (No module named 'pyodbc'))" -- a server
-    mount path and a Python error, which reads as a malfunction rather than a
-    disclosure. The fallback is still announced, and the full technical reason
-    is printed once, when the fallback is decided, for whoever reads the log.
+    in plain words, because the app shows this line to every viewer. An
+    absolute server path and a raw Python error would read as a malfunction.
+    The full technical reason is printed once, when the fallback is decided,
+    for whoever reads the log.
     """
     if not _connection_state["checked"]:
         _try_connect()

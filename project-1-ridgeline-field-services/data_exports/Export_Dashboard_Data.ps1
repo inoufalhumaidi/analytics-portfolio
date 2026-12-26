@@ -6,12 +6,9 @@ Purpose: Regenerate every JSON in data_exports/ from the live database, and
          re-embed them into dashboard/index.html.
 
 WHY THIS EXISTS
-    It did not, and that was the defect. The seven JSON files and the DATA
-    block inside dashboard/index.html were produced by hand, so there was no
-    way to refresh them when the SQL beneath them changed -- and when the
-    utilization view was corrected, every figure on the dashboard silently
-    became the old, wrong one. Projects 2 and 3 both ship an equivalent
-    exporter; this brings Project 1 to the same standard.
+    The seven JSON files and the DATA block inside dashboard/index.html are
+    copies of what the SQL views return. Without a script to refresh them, a
+    change to a view would leave the dashboard showing the old figures.
 
     The dashboard is deliberately a standalone file with its data inlined, so
     it opens from disk with no server and no CORS problem. That is a good

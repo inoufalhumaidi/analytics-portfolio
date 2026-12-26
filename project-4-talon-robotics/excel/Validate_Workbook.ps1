@@ -11,11 +11,6 @@ WHY THIS EXISTS SEPARATELY FROM THE BUILD
     check worth trusting is the one the consuming application makes: open the
     file, force a full recalculation, and read what Excel actually computed.
 
-    That is not hypothetical. Project 2 in this portfolio shipped a build that
-    reported success against a workbook of #REF!, and Project 1 shipped one
-    reporting Total Cost as a negative number, with no error value anywhere and
-    every conditional format green.
-
 WHAT IT COMPARES AGAINST
     Each figure is read from SQL at run time as well as from the workbook, and
     separately checked against the value published in the README and case
@@ -24,8 +19,7 @@ WHAT IT COMPARES AGAINST
         Excel <> SQL        the workbook's formulas disagree with the database
         SQL   <> published  the database has moved since the documents were written
 
-    A single frozen target conflates them, and a frozen target is what went
-    stale in Project 3.
+    A single frozen target would conflate them.
 
 DATA DISCLOSURE: Talon Robotics is fictional; all data is synthetic. No
 confidential data and no production system is involved.

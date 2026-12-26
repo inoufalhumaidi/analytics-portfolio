@@ -290,9 +290,7 @@ CREATE TABLE dbo.Ref_StressModel (
     PayloadPenaltyPerKg DECIMAL(6,4) NOT NULL,
     -- 400, not 220. These notes carry the ARGUMENT for a coefficient that moves
     -- every figure in the project, and a column too narrow to hold the argument
-    -- is a column that quietly encourages leaving it out. Third truncation of
-    -- this kind in this portfolio; the pattern is always the same -- the
-    -- reasoning outgrows a width chosen before the reasoning existed.
+    -- is a column that quietly encourages leaving it out.
     SourceNote        VARCHAR(400) NOT NULL
 );
 GO

@@ -12,10 +12,9 @@ WHY A SEPARATE SCRIPT
     The only check worth trusting is the one the consuming application makes:
     ask the model, in DAX, for the numbers a report page would show.
 
-    It proves Power BI and SQL AGREE. It does not prove either is right --
-    Project 1 shipped an Excel workbook and a SQL view that agreed exactly and
-    were both wrong, because both came from the same flawed written definition.
-    Agreement is necessary, not sufficient.
+    It proves Power BI and SQL AGREE. It does not prove either is right: two
+    tools built from the same flawed definition also agree. Agreement is
+    necessary, not sufficient.
 
     Four checks below go further than the totals on purpose. The verification
     states must partition the population, the two stale buckets must be

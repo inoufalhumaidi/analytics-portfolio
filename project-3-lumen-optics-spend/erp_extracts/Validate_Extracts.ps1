@@ -6,9 +6,8 @@ Purpose: Prove the committed CSV extracts are exactly what SQL produces today.
 WHY THIS EXISTS
     The Excel workbook and the Streamlit demo read these files, not SQL. A fix
     that reaches the SQL views but not the extracts leaves both of them
-    reporting the old number with nothing to say so -- the way Project 1's
-    utilization fix reached SQL and Excel but not the .pbix. Nothing compared
-    the extracts with SQL. This does.
+    reporting the old number with nothing to say so. This compares the
+    committed extracts with what SQL returns.
 
 HOW
     It runs this folder's own Export_Extracts.ps1 into a temporary folder, so

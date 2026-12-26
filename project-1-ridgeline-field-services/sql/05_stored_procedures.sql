@@ -57,7 +57,7 @@ GO
 -- RiskScore.
 --
 -- This is the SQL-side interface. It is deliberately NOT what the other two
--- artefacts call, and an earlier version of this comment said it was:
+-- artefacts call:
 --   * the Excel Priority_Action_Queue sheet re-implements the ranking in
 --     worksheet formulas (SUMIFS/AVERAGEIFS over tblJobs), and that
 --     independence is the point -- it is what makes the Excel-versus-SQL
@@ -65,8 +65,7 @@ GO
 --   * the dashboard exporter reads dbo.vw_PriorityActionQueue directly,
 --     because it needs OvertimePctOfCapacity, which this procedure does not
 --     return.
--- Claiming one calling contract where there are three is how a reader comes to
--- believe a change here propagates everywhere. It does not.
+-- A change here therefore does not propagate to either of them.
 -- =============================================================================
 IF OBJECT_ID('dbo.usp_GetPriorityActionQueue', 'P') IS NOT NULL DROP PROCEDURE dbo.usp_GetPriorityActionQueue;
 GO

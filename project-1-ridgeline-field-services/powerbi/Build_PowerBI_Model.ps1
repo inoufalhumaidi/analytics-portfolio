@@ -12,8 +12,8 @@
 # entirely by script.
 #
 # WHAT THIS DOES NOT DO: build report pages/visuals. Power BI's report
-# layout has no supported scripting API -- design the visuals in Desktop on top
-# of the model this script builds.
+# layout has no supported scripting API, so the pages are designed in Power BI
+# Desktop on top of the model this script builds.
 #
 # PREREQUISITES
 #   1. Power BI Desktop open with a new BLANK report (File > New, don't add
@@ -286,7 +286,7 @@ $pct = "0.0%"; $money = "$#,##0"
 # each measure answers for the rows actually selected: completed jobs among the
 # cancelled ones is none.
 #
-# No page of the shipped report filters JobStatus or IsWeekend, so no figure it
+# No page of the report filters JobStatus or IsWeekend, so no figure it
 # shows moved -- checked value by value when the fix was applied.
 #
 # Two consequences are handled where they arise. The Target measures clear every
@@ -321,25 +321,10 @@ RETURN
     )
 '@
 New-Measure $fact "Available Minutes" $availMinExpr "#,##0" "Utilization"
-# THE WEEKDAY FILTER BELOW IS THE WHOLE OF THE UTILIZATION FIX, AND IT WAS MISSING
-# HERE FOR THE ENTIRE LIFE OF THIS MODEL.
-#
-# [Available Minutes] above filters Dim_Date[IsWeekend] = 0, because capacity is
-# modelled on scheduled weekdays. [Worked Minutes] filtered on JobStatus alone,
-# so [Utilization %] divided EVERY completed job -- weekend call-outs included --
-# by weekday-only capacity. That is precisely the defect
-# docs/data_validation_report.md section 5b describes as corrected.
-#
-# It was corrected in SQL, in Excel, in the JSON exports, in the dashboard and
-# in the prose. Nothing under powerbi/ was touched, so the shipped report
-# evaluated to 70.455% portfolio utilization and 50.491% for South Metro while
-# every other artefact in the project said 65.891% and 47.243%. All five regions
-# differed, and two of them sat above a 75% target they do not meet.
-#
-# The lesson is the one the portfolio keeps relearning: a fix applied to "the
-# code" is not applied to the artefacts that re-implement the same definition.
-# Excel was checked because a validator reads it back; the .pbix was not,
-# because verifying it needs Power BI Desktop running and nobody re-ran it.
+# Weekday work only, because [Available Minutes] above counts scheduled weekdays.
+# Without this filter every weekend call-out would be divided by capacity that
+# does not include weekends: 70.455% overall instead of 65.891%. See section 5b
+# of docs/data_validation_report.md. Weekend work is reported as overtime below.
 New-Measure $fact "Worked Minutes" 'CALCULATE ( SUM ( Fact_ServiceJobs[JobDurationMin] ) + SUM ( Fact_ServiceJobs[TravelTimeMin] ), KEEPFILTERS ( Fact_ServiceJobs[JobStatus] = "Completed" ), KEEPFILTERS ( Dim_Date[IsWeekend] = 0 ) )' "#,##0" "Utilization"
 New-Measure $fact "Utilization %" "DIVIDE ( [Worked Minutes], [Available Minutes] )" $pct "Utilization"
 

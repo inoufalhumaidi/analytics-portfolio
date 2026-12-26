@@ -93,10 +93,8 @@ Recorded so that a reader can tell a deliberate boundary from an oversight.
 disagree — a run that dies partway through otherwise prints a pass count covering only the cases
 that executed, which is indistinguishable from a clean run of a shorter suite.
 
-**On the "can it fail?" column.** Three projects in this portfolio shipped defects past a green
-suite, each because a test asserted a *property* of the answer rather than its *value* — "the index
-is at least 100" is true under any positive weighting, including the join fan-out it was written to
-catch. Every case above was written or rewritten against that standard, and three of them
+**On the "can it fail?" column.** A test that asserts a *property* of the answer ("the rate is between
+0 and 100") passes on many wrong answers. Wherever possible these cases assert the *value*, and three of them
 (UAT-03, UAT-06, UAT-08) plant a fixture specifically designed to make the code fail if the rule
 under test were removed.
 

@@ -15,10 +15,8 @@ WHAT IS HERE
   fn_ActionQueue       what to do on Monday, bounded by hangar capacity
 
   Between them, fn_FleetKPI and fn_PredictionKPI evaluate ALL EIGHT rows of
-  Ref_FleetTargets. The first version returned five and left three targets in
-  the table with nothing comparing anything to them -- including
-  ActionableLeadTimePct, which is the target the second finding is about. A
-  target nothing evaluates is a target nobody can fail.
+  Ref_FleetTargets, and the check at the end of this file asserts it. A target
+  nothing evaluates is a target nobody can fail.
 
 THE SECOND FINDING LIVES IN fn_AlertEvaluation
 
@@ -183,9 +181,7 @@ GO
 --
 -- The fleet figure is an average over four bases doing different work, and it
 -- is the wrong number to manage by: it is dragged up by the benign base and
--- down by the hard one, and describes neither. Project 3 shipped a portfolio
--- figure that was fine while a cohort inside it was failing; this is that
--- lesson made structural.
+-- down by the hard one, and describes neither.
 -- =============================================================================
 IF OBJECT_ID('dbo.fn_BaseScorecard', 'IF') IS NOT NULL DROP FUNCTION dbo.fn_BaseScorecard;
 GO
@@ -196,10 +192,9 @@ RETURN
 /*
 ONE POPULATION FOR THE WHOLE ROW.
 
-The first version filtered the component and airframe columns on
-AirframeStatus = 'Active' and left the maintenance-event columns unfiltered, so
-a single row mixed two fleets: Coastal's unscheduled rate included nine events
-from an aircraft its compliance columns excluded. A row whose columns come from
+Every column here uses the fleet as it was at @AsOfDate, the maintenance-event
+columns included, so a base's rates never count events from an aircraft its
+compliance columns exclude. A row whose columns come from
 different populations cannot be read across, and nothing about it looks wrong.
 */
 WITH FleetAsOf AS (
@@ -545,8 +540,7 @@ GO
 --
 -- Rolled up from the EVALUATION rows, not averaged from fn_AlertSummary. An
 -- average of two percentages weights a population of 75 the same as one of 416
--- and quietly invents a third number that describes neither. Project 3 shipped
--- a cohort figure built that way.
+-- and quietly invents a third number that describes neither.
 -- =============================================================================
 IF OBJECT_ID('dbo.fn_AlertSummaryFleet', 'IF') IS NOT NULL DROP FUNCTION dbo.fn_AlertSummaryFleet;
 GO
@@ -830,12 +824,12 @@ IF (SELECT COUNT(*) FROM dbo.fn_AlertEvaluation(@AsOf, 1.35)) = 0
 /*
 GRAIN, not just presence.
 
-fn_AlertSummary must return exactly one row per monitored component code. The
-first version returned dozens per code because a window function had dragged
-its arguments into the GROUP BY, and every row looked reasonable on its own.
-'Returns rows' would have passed it; only asserting the GRAIN catches it.
+fn_AlertSummary must return exactly one row per monitored component code. A
+window function that drags its arguments into the GROUP BY would return dozens,
+and every row would look reasonable on its own. Only asserting the GRAIN catches
+it.
 
-Every function above is now checked for the shape it promises, not merely for
+Every function above is checked for the shape it promises, not merely for
 being non-empty.
 */
 IF (SELECT COUNT(*) FROM dbo.fn_AlertSummary(@AsOf, 1.35)) <>
@@ -868,7 +862,7 @@ IF EXISTS (
     THROW 53048, 'A row in Ref_FleetTargets is not evaluated by any KPI function. A target nothing compares against is a target nothing can fail.', 1;
 
 /*
-The gate that would have caught Project 4's flat trend line.
+Every metric must respond to the as-of date.
 
 fn_FleetKPI takes an as-of date, so its answer must MOVE when the date moves.
 A function that accepts a point-in-time parameter and quietly reports 'now' for

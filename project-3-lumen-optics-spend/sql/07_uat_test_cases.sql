@@ -123,11 +123,10 @@ INSERT INTO #UATResults VALUES ('UAT-05','Erosion model',
 /* ---------------------------------------------------------------------------
 UAT-06  The erosion window cannot overlap itself.
 
-        Caught during the build: the first-90 and last-90 day price windows
-        overlap when a pair's history is shorter than 180 days, averaging the
-        same orders into both the baseline and the current price and producing
-        an erosion rate near zero for any pair. The guard now lives inside the
-        function rather than in the caller's arguments.
+        The first-90 and last-90 day price windows would overlap when a pair's
+        history is shorter than 180 days, averaging the same orders into both
+        the baseline and the current price. The guard lives inside the function
+        rather than in the caller's arguments.
 --------------------------------------------------------------------------- */
 DECLARE @shortSpan INT = (
     SELECT COUNT(*) FROM dbo.fn_PriceErosion('2025-12-31', 1, 1)
@@ -166,8 +165,7 @@ INSERT INTO #UATResults VALUES ('UAT-08','Renegotiation queue',
 /* ---------------------------------------------------------------------------
 UAT-09  Nothing material is parked as ACCEPT.
 
-        Caught during the build: a $179k annual opportunity was classified
-        ACCEPT because its leverage score was low. Weak leverage is a reason to
+        Weak leverage is a reason to
         expect a hard conversation, not a reason to skip one.
 --------------------------------------------------------------------------- */
 DECLARE @bigAccept DECIMAL(16,2) = (
@@ -196,24 +194,11 @@ INSERT INTO #UATResults VALUES ('UAT-10','Renegotiation queue',
 /* ---------------------------------------------------------------------------
 UAT-11  The negotiation is assigned to the buyer who actually places the spend.
 
-        Caught during the build: ownership was assigned with MIN(BuyerKey), and
-        140 of 185 pairs are touched by more than one buyer -- so for three
-        quarters of the queue the assignment was an accident of key ordering.
+        140 of 185 pairs are touched by more than one buyer, so assigning with
+        MIN(BuyerKey) would be an accident of key ordering for most of the queue.
 
-        AND THEN THIS TEST AGREED WITH A SECOND DEFECT FOR THE SAME REASON.
-        fn_RenegotiationQueue scopes its Quality CTE with
-        `PONumber NOT LIKE 'PO-D%'`, but the correlated PrimaryBuyer subquery
-        inside it opened fn_POLineCost again and applied only the date filter --
-        so every other column on the row was computed on de-duplicated spend
-        while the buyer was chosen on spend inflated by duplicated requisitions.
-        On LOM-0043 / VEN-029 that flipped ownership from BUY-04 to BUY-03.
-
-        The recomputation below omitted the exclusion too, so it reproduced the
-        implementation instead of checking it, and passed. Both sides had been
-        written from the same incomplete reading of the definition -- the same
-        shape as Project 1's Excel and SQL agreeing exactly while both were
-        wrong. The definition is "the buyer who placed the most spend on that
-        pair", and the queue's own spend figures exclude duplicated
+        The definition is "the buyer who placed the most spend on that pair".
+        The queue's own spend figures exclude duplicated
         requisitions, so the buyer must be chosen on that same population.
 --------------------------------------------------------------------------- */
 DECLARE @wrongBuyer INT = (
@@ -319,10 +304,9 @@ INSERT INTO #UATResults VALUES ('UAT-15','Data quality',
 /* ---------------------------------------------------------------------------
 UAT-16  REGRESSION: one defect is not reported twice.
 
-        Caught during the build: duplicated PO lines are inserted after receipts
-        are generated, so they can never have one -- and every duplicate was
-        also being reported as NEVER_RECEIVED, padding the defect count with a
-        consequence of something already on the report.
+        A duplicated PO line never has a receipt of its own. Reporting it as
+        NEVER_RECEIVED as well would pad the defect count with a consequence of
+        something already on the report.
 --------------------------------------------------------------------------- */
 DECLARE @neverRecvDupes INT = (
     SELECT COUNT(*) FROM dbo.vw_DQ_Anomalies a

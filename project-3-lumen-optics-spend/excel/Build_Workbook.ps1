@@ -219,9 +219,8 @@ in
 
     # queue ranking under whatever filters the Queue sheet has set
     # Placed BELOW the vendor block, and derived from where that block actually
-    # ended rather than at a fixed row. A hard-coded offset here is how the
-    # Project 2 workbook wrote its ageing lists over its own countback flags --
-    # the symptom was not an error but a plausible wrong number.
+    # ended rather than at a fixed row. With a hard-coded offset two blocks could
+    # overlap, and the symptom would be a plausible wrong number, not an error.
     $qTitle = $allRow + 3
     $qHead  = $qTitle + 1
     $qFirst = $qHead + 1

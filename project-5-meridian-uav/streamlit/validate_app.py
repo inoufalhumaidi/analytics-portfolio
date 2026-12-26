@@ -90,15 +90,10 @@ import data_access  # noqa: E402
 ...AND THEY MUST AGREE ON VALUES, NOT ON ROW COUNTS. A CHECK THAT CANNOT RUN
 IS NOT A PASS.
 
-This block used to compare len() alone. A redefined feature, a unit error or a
-shifted decimal all keep the row count, so all of them passed. Worse, with no
-SQL Server BOTH loads read the same CSV: twelve of this script's checks compared
-a file with itself, could not fail, and were still counted as passes -- on
-exactly the machines (a reviewer's laptop, Streamlit Community Cloud) where
-nobody would notice.
-
-Now every value the extract carries is compared with SQL, and without SQL
-Server the comparison is reported as NOT RUN, and not counted.
+A redefined feature, a unit error or a shifted decimal all keep the row count,
+so every value the extract carries is compared with SQL. Without SQL Server both
+loads would read the same CSV and the comparison could not fail, so it is
+reported as NOT RUN, and not counted.
 """
 
 # How closely an extract must match SQL: to 4 decimals, for EVERY dataset.
@@ -244,9 +239,8 @@ def frames_agree(name: str, sql: pd.DataFrame, csv: pd.DataFrame) -> tuple[bool,
 
     Rows are matched by IDENTITY -- every text, date and whole-number column,
     compared exactly as a multiset -- and only then are the decimal columns
-    compared, within their tolerance. The first version lined rows up by
-    sorting, so one changed key shifted every row after it and a FAIL line
-    reported the wrong column and thousands of phantom differences.
+    compared, within their tolerance. Lining rows up by sorting would let one
+    changed key shift every row after it and report phantom differences.
     """
     unknown = [c for c in csv.columns if c not in sql.columns]
     if unknown:

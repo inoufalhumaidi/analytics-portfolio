@@ -24,10 +24,8 @@ THE SCHEMA DECISION THAT MAKES THE ANSWER POSSIBLE
     Staleness is then COMPUTABLE rather than asserted: a verification is
     current if nothing it depended on has moved since it ran.
 
-    This is the same shape as Project 3's price agreements. A contracted price
-    is true between two dates; a test result is true for one build. Storing
-    either as an attribute lets today's answer silently govern yesterday's
-    question.
+    A test result is true for one build. Storing it as an attribute of the
+    requirement would let today's answer silently govern yesterday's question.
 
 TWO MORE DECISIONS WORTH THE COMMENT
 
@@ -41,8 +39,7 @@ TWO MORE DECISIONS WORTH THE COMMENT
     Ref_VerificationPolicy states, per requirement type, which test level is
     sufficient evidence -- a safety requirement is not verified by a unit test.
     It is the single most contestable input in the analysis, so it lives where
-    a systems engineer can see it, challenge it and change it, exactly as the
-    erosion benchmark does in Project 3.
+    a systems engineer can see it, challenge it and change it.
 
 DATA DISCLOSURE
     Talon Robotics is a fictional mechatronics company. All data is synthetic

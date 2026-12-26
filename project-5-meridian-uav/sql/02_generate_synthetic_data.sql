@@ -468,17 +468,12 @@ UPDATE #Gen SET EndStress = StartStress + LifeStress;
 /*
 The loop runs until a pass closes nothing, NOT for a fixed number of passes.
 
-This was originally capped at six, which looked generous -- a 150-hour interval
-against roughly 560 flight hours per airframe is under four replacements. It is
-wrong for exactly the airframes this project is about: a mountain airframe
+A cap of six would look generous -- a 150-hour interval against roughly 560
+flight hours per airframe is under four replacements. But a mountain airframe
 accrues stress at 2.15x, burns a rotor set every ~69 flight hours, and needs up
-to eight generations -- two more than the cap allowed. Capping at six left generation seven created but never
-closed, so those components sat permanently fitted with their stress life long
-exhausted and never failed.
-
-The consequence was not a missing row here and there. It suppressed failures
-PRECISELY ON THE HIGH-STRESS AIRFRAMES, which is the effect the dataset exists
-to demonstrate -- the bug would have quietly argued against the finding.
+to eight generations. A cap would leave its later components fitted with their
+stress life long exhausted and never failed, suppressing failures PRECISELY ON
+THE HIGH-STRESS AIRFRAMES.
 
 The cap below is a runaway guard, not a model parameter. The gate after the
 loop is what actually proves the loop ran long enough.
@@ -764,11 +759,8 @@ GO
 --
 -- EVERY SELECTION HERE IS A DETERMINISTIC TOP-N OVER A TOTAL ORDER.
 --
--- The first version used `UPDATE TOP (11) ... WHERE fn_Rand(...) < 0.004`,
--- which reads like a 0.4% sample and is not one. About forty rows satisfy that
--- predicate, TOP takes eleven of them, and WHICH eleven is whatever the plan
--- produces -- no ORDER BY, no guarantee, and a different answer whenever the
--- plan changes. The defects moved between runs while everything else held.
+-- `UPDATE TOP (11) ... WHERE fn_Rand(...) < 0.004` would not be: about forty
+-- rows satisfy that predicate, and WHICH eleven TOP takes depends on the plan.
 --
 -- Each block below instead orders the whole candidate set by a hash of its
 -- BUSINESS key and takes the first n. That is a total order over distinct
@@ -851,7 +843,7 @@ SELECT Bases=(SELECT COUNT(*) FROM dbo.Dim_Base),
 
 PRINT '';
 /*
-THE FINGERPRINTS, AND TWO THINGS THE FIRST VERSION GOT WRONG.
+THE FINGERPRINTS, AND TWO CHOICES BEHIND THEM.
 
 They are computed over BUSINESS keys and measured values, never over surrogate
 keys: a fingerprint built from IDENTITY values tests that the database handed out
@@ -860,15 +852,13 @@ determinism means here.
 
 1. NOT CHECKSUM_AGG. It aggregates by XOR, so any two rows with an equal
    CHECKSUM cancel each other out completely and become invisible to the
-   fingerprint. 142 sensor readings were in exactly that position. SUM over
+   fingerprint. 142 sensor readings are in exactly that position. SUM over
    BIGINT has no such cancellation.
 
-2. THE COLUMNS THAT DRIVE THE FINDINGS ARE INCLUDED. The first version hashed
-   SortieID, FlightMinutes, Landings and PayloadKg -- and omitted the airframe,
-   the mission profile and the date. Those three decide which stress multiplier
-   applies, which base it lands on, and which component instance accrues it. A
-   rebuild could have reassigned the entire fleet's workload to different
-   aircraft on different profiles and reproduced the fingerprint exactly.
+2. THE COLUMNS THAT DRIVE THE FINDINGS ARE INCLUDED. The airframe, the mission
+   profile and the date decide which stress multiplier applies, which base it
+   lands on, and which component instance accrues it. Without them a rebuild
+   could reassign the fleet's workload and still reproduce the fingerprint.
 */
 PRINT 'Fingerprints (asserted by the UAT suite -- a rebuild must reproduce these):';
 SELECT SortieFingerprint = SUM(CAST(CHECKSUM(

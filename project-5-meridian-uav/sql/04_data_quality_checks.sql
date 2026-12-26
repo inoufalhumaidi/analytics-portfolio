@@ -185,16 +185,10 @@ GO
 
  THE PREDICATE LIVES IN A VIEW, AND THAT IS NOT TIDINESS.
 
- The first version wrote this self-join here and then wrote a second copy of it
- inside UAT-27 to prove the check could fire. The two were textually equivalent
- on the day they were written and had no dependency on each other at all: change
- the predicate here to a2.PositionNo = a1.PositionNo + 1 and DQ-06 silently
- finds nothing forever while UAT-27 goes on reporting PASS, because it is
- testing its own copy.
-
- That mattered more than usual here, because DQ-06 has never produced a row on
- the real dataset -- so a silently broken DQ-06 and a working one look identical
- in every artefact the suite inspects. One definition, two callers.
+ UAT-27 has to prove that this check can fire. If it held its own copy of the
+ self-join, breaking the predicate here would leave the test green, because it
+ would be testing the copy. DQ-06 finds nothing in this dataset, so a broken
+ check and a working one would look identical. One definition, two callers.
 =============================================================================
 */
 IF OBJECT_ID('dbo.vw_DQ_OverlappingInstalls', 'V') IS NOT NULL DROP VIEW dbo.vw_DQ_OverlappingInstalls;
@@ -354,16 +348,15 @@ GO
 
  THE DEFINITION THIS GATE USES, AND THE ONE IT REJECTED
 
- The first version of this gate marked a component affected if ANY flagged
- sortie was counted into its hours. It failed at 22.50% against a 3% tolerance
- and the number was meaningless: a duplicated sortie adds about 2.5 stress
- hours to a 150-hour interval, which is a 1.7% error, and it only changes an
- answer if the component happens to be sitting within 2.5 hours of its
+ Marking a component affected if ANY flagged sortie was counted into its hours
+ gives 22.50% against a 3% tolerance, and the number is meaningless: a
+ duplicated sortie adds about 2.5 stress hours to a 150-hour interval, which is
+ a 1.7% error, and it only changes an answer if the component happens to be sitting within 2.5 hours of its
  threshold. 'Touched by bad data' and 'would answer differently without the bad
  data' are different questions, and only the second is worth stopping a
  pipeline over.
 
- So the gate now compares an UNCERTAINTY BAND against a MARGIN.
+ So the gate compares an UNCERTAINTY BAND against a MARGIN.
 
  The uncertainty band is how much of a component's accrued stress we cannot
  stand behind:
@@ -479,16 +472,13 @@ WHERE fi.InstallKey IS NOT NULL
    OR ISNULL(b.UncertainStress, 0) >= ABS(fn.IntervalStressHours - fn.StressHours);
 
 /*
-AffectsCurrentWear -- a column that could never be set.
+AffectsCurrentWear
 
-The first version updated only rows with EntityType = 'ComponentInstall' whose
-EntityKey appeared in #Affected. #Affected holds components FITTED at the
-reporting date; the install-level checks (DQ-05, DQ-08, DQ-10) fire on installs
-that have been REMOVED. The two sets are disjoint by construction, so the flag
-was 0 on all 73 findings, in every run, and nothing downstream ever noticed --
-because a column that is always 0 reads exactly like good news.
+Matching findings to #Affected by install alone would never set this flag:
+#Affected holds components FITTED at the reporting date, while the install-level
+checks (DQ-05, DQ-08, DQ-10) fire on installs that have been REMOVED.
 
-It now marks a finding when the ENTITY IT NAMES touches a component whose wear
+It marks a finding when the ENTITY IT NAMES touches a component whose wear
 figure is in today's answer, whichever kind of entity that is:
   * an install-level finding on a currently fitted component;
   * a sortie-level finding on a sortie inside a currently fitted component's
@@ -556,10 +546,8 @@ GO
 --
 -- It RAISES. It does not print.
 --
--- Every earlier project in this portfolio shipped a gate that printed 'FAIL'
--- and returned exit code 0, so `sqlcmd -b` carried on to the next script and
--- the pipeline went green on a dataset that had just failed its own check. A
--- gate that cannot stop anything is decoration.
+-- A gate that prints 'FAIL' and returns exit code 0 lets `sqlcmd -b` carry on
+-- to the next script with a dataset that has just failed its own check.
 -- =============================================================================
 DECLARE @FlightCriticalFitted INT, @FlightCriticalAffected INT, @Pct DECIMAL(9,3);
 DECLARE @Tolerance DECIMAL(9,3) = 3.000;
@@ -576,8 +564,7 @@ An empty population is a FAILURE, not a pass.
 
 NULLIF guards the division, and then NULL > 3.000 evaluates to UNKNOWN, the
 THROW does not fire, and the gate prints 'Gate PASSED' over a fleet it could not
-see. Every earlier project in this portfolio shipped a gate that could not stop
-anything; this one could not even start.
+see.
 */
 IF @FlightCriticalFitted IS NULL OR @FlightCriticalFitted = 0
     THROW 53031, 'QA gate found no flight-critical components fitted at the reporting date. There is nothing to gate, which is itself the failure: the wear model returned an empty fleet.', 1;

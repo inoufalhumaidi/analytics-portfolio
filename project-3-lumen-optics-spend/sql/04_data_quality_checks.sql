@@ -328,13 +328,8 @@ BEGIN
         PRINT 'QA GATE: FAIL -- spend mis-stated by ' + CAST(@pct AS VARCHAR(20))
             + '%, above the ' + CAST(@MaxMisstatementPctOfSpend AS VARCHAR(20))
             + '% tolerance. See dbo.vw_DQ_Anomalies.';
-        -- A gate that only PRINTs is not a gate. This printed 'QA GATE: FAIL'
-        -- and returned exit code 0, so sqlcmd -b reported success and nothing
-        -- downstream could act on it -- while the README described it as "a
-        -- gate that can fail the build". The identical defect was found in
-        -- Project 1's gate on the same day; it is worth noting that both were
-        -- written the same way and neither was noticed until the exit code was
-        -- actually checked, because the printed word FAIL reads as a failure.
+        -- A gate that only PRINTs returns exit code 0, so nothing downstream
+        -- could act on it. This one raises, so sqlcmd -b stops the sequence.
         DECLARE @msg VARCHAR(400) =
             'QA gate failed: spend mis-stated by ' + CAST(@pct AS VARCHAR(20))
             + '% of landed cost, above the ' + CAST(@MaxMisstatementPctOfSpend AS VARCHAR(20))

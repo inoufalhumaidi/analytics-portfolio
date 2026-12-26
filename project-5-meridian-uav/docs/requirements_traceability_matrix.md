@@ -16,7 +16,7 @@ column is the one that matters: a requirement whose test is "it looks right on t
 traced, it is asserted.
 
 Where a test is a UAT case, the case asserts a **value**, not a property. `compliance is between 0
-and 100` holds under every transformation that preserves it, including the bug it was written for.
+and 100` is true of many wrong answers.
 
 ---
 

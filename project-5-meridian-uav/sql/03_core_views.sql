@@ -30,9 +30,8 @@ WHY THIS IS A DATED FACT AND NOT AN ATTRIBUTE
     Fact_ComponentInstall where it would have to be maintained and would quietly
     go stale.
 
-    This is the same modelling decision as Project 3's dated price agreements
-    and Project 4's build-scoped verifications. Storing a time-dependent
-    quantity as an attribute lets today's answer govern yesterday's question.
+    Storing a time-dependent quantity as an attribute lets today's answer
+    govern yesterday's question.
 
 FLEET MEMBERSHIP IS A DATE QUESTION, NOT A STATUS FLAG
 
@@ -42,11 +41,9 @@ FLEET MEMBERSHIP IS A DATE QUESTION, NOT A STATUS FLAG
     component row -- today's answer governing yesterday's question.
 
     MU-003 retired in September 2025. It flew throughout 2024 and most of 2025,
-    and every compliance figure computed for those dates must include it. The
-    first version of this file filtered on AirframeStatus = 'Active', so the
-    entire eighteen-month compliance trend was computed over the 28 aircraft
-    that happen to be flying today, and the availability denominator was 28 at
-    every date in the series.
+    and every compliance figure computed for those dates must include it.
+    Filtering on AirframeStatus = 'Active' would compute the whole
+    eighteen-month trend over the 28 aircraft that happen to be flying today.
 
     fn_AirframeStress and fn_ComponentWear therefore expose IsInFleetAsOf, which
     is computed from the in-service and retirement dates, and every caller
@@ -55,9 +52,7 @@ FLEET MEMBERSHIP IS A DATE QUESTION, NOT A STATUS FLAG
 THE @AsOfDate DISCIPLINE
 
     Every function here takes @AsOfDate and must use it for EVERY output it
-    returns. Project 4 shipped a function that accepted the parameter and
-    answered about 'now' for one of its metrics; the trend chart drawn from it
-    was a flat line for ten months and looked plausible. A function that
+    returns. A function that
     offers a point-in-time parameter and ignores it for one column is worse than
     one that never offered it, because the caller has no way to tell.
 
@@ -126,9 +121,7 @@ GO
 -- only then joined back. Joining Fact_ComponentInstall directly to the sortie
 -- rows and aggregating afterwards would multiply each install by its sortie
 -- count -- and because both the numerator and the denominator inflate, the
--- resulting percentage still looks like a percentage. Project 3 shipped exactly
--- that defect: 36 of 36 vendors wrong, every figure plausible, nothing to see
--- unless you reconciled a single row by hand.
+-- resulting percentage still looks like a percentage.
 -- =============================================================================
 IF OBJECT_ID('dbo.fn_ComponentWear', 'IF') IS NOT NULL DROP FUNCTION dbo.fn_ComponentWear;
 GO
@@ -488,8 +481,7 @@ GO
 -- One row per monitored component per sortie, with the rolling features a
 -- degradation model actually uses. Rolling windows are computed HERE rather
 -- than in Python so that the SQL and the model cannot disagree about what a
--- feature means -- the reconciliation problem Project 4 hit between Excel and
--- Power BI, moved one layer earlier.
+-- feature means.
 --
 -- StressHoursSoFar is the exposure variable: it is what the component has
 -- actually lived through, and it is the x-axis every degradation curve here is

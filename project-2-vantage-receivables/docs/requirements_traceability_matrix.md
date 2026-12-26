@@ -37,7 +37,7 @@ reviewer can check the claim rather than take it.
 | **BR-11** | Route disputed balances away from collections | Collections | S | Dispute discount in `CollectableExposure`; `RESOLVE_DISPUTE` | UAT-08 | **45** accounts / $195,694 routed to billing |
 | **BR-12** | Flag accounts at or over credit limit without hijacking the collections action | Credit manager | S | `CreditHoldFlag` as a separate bit | UAT-09 | 1 account flagged (C0297), at **106.10%**; three above the 80% target |
 | **BR-13** | Detect receivables mis-statement and refuse to publish when material | Controller / Audit | M | `usp_RunDataQualityChecks` with `@MaxMisstatementPctOfAR` | UAT-17 | Gate **FAILS** at **3.421%** vs 1.000% tolerance |
-| **BR-14** | Quantify mis-statement without double-counting cause and effect | Controller | M | `ImpactClass` + `CountsTowardExposure` in `vw_DQ_CheckCatalog` | §5 validation report | **$371,039.99** (not $954k as a naive sum gave) |
+| **BR-14** | Quantify mis-statement without double-counting cause and effect | Controller | M | `ImpactClass` + `CountsTowardExposure` in `vw_DQ_CheckCatalog` | §5 validation report | **$371,039.99** (adding up every check would give $1,197,633) |
 | **BR-15** | Give collections an operational control that works on any desk | Collections | M | `excel/Vantage_AR_Control.xlsx` — formula-driven, no dynamic arrays | `Validate_Workbook.ps1` | 27/27 reconcile; 0 formula errors |
 | **BR-16** | Let a reviewer verify the numbers without a database | Reviewer | S | `erp_extracts/*.csv` + Power Query reading a folder from a cell | Workbook opens standalone | 4,279 rows across 11 extracts |
 | **BR-17** | Make every published figure re-checkable | Reviewer / Audit | M | Hash-keyed generator; `CHECKSUM_AGG` fingerprints | UAT-16 | All 5 fingerprints identical across regeneration |
@@ -51,10 +51,10 @@ reviewer can check the claim rather than take it.
 
 ---
 
-## 2. What the three newly-met requirements changed
+## 2. What modelling cash, billing lag and promises changed
 
-They were originally deferred as schema limitations. Closing them did not simply add three
-metrics — one of them changed a headline conclusion.
+These three requirements needed changes to the schema. They did not simply add three metrics: one of
+them changed a headline conclusion.
 
 | ID | What it added | What it changed |
 |---|---|---|
@@ -109,19 +109,19 @@ All **25** cases pass. Definitions in `sql/08_uat_test_cases.sql`.
 | UAT-05 | BR-03 | Two objects publishing classic DSO agree | PASS — 0.0000 |
 | UAT-06 | BR-05 | Mix + rate + interaction = ΔWAT | PASS — 0.0000 |
 | UAT-07 | BR-01 | Customer rollup ties to invoice grain | PASS — exact |
-| UAT-08 | BR-08, 11 | Exposure within [0, WeightedExposure] | PASS — 0 / 0 |
+| UAT-08 | BR-08, 11 | Collectable exposure equals its recomputed value for every account | PASS — 0 negative, 0 over, 0 mismatched |
 | UAT-09 | BR-10, 12 | One known action and an instruction per row | PASS — 0 bad |
 | UAT-10 | BR-09 | Capacity respected except escalations | PASS — 0 over |
 | UAT-11 | BR-03 | ADD uses countback both sides, and matches its components | PASS — 0.0000 |
 | UAT-12 | BR-01, DQ-02 | Over-application surfaced, not netted | PASS — 0 / 0 |
 | UAT-13 | BR-07 | CEI book ≥ CEI cash where write-offs exist | PASS — 0 months |
 | UAT-14 | BR-19 | Procedures raise on invalid input | PASS / PASS |
-| UAT-15 | §3.2 validation report | Instalment defect stays fixed | PASS — 1 / 0 |
+| UAT-15 | Validation report, 3.2 | Instalment defect stays fixed | PASS — 1 / 0 |
 | UAT-16 | BR-17 | All five fingerprints reproduce | PASS |
 | UAT-17 | BR-13, DQ-01 | Planted defects still detected | PASS — 96 / 101 |
 | **UAT-18** | **BR-22, DQ-11** | Unapplied cash non-negative, floored per receipt | PASS — 0 / $419,392.13 |
 | **UAT-19** | **BR-22** | NetExposure = OpenBalance − UnappliedCash | PASS — 0 mismatches |
-| **UAT-20** | **BR-22, BR-08** | No `APPLY_CASH` account on a worklist | PASS — 0 of 51 |
+| **UAT-20** | **BR-22, BR-08** | No `APPLY_CASH` account on a worklist at any month-end | PASS — 0 of 688 |
 | **UAT-21** | **BR-23** | CashCycle = BillingLag + classic DSO | PASS — 0.0000 |
 | **UAT-22** | **BR-24** | No stored outcome column; no Kept without cash | PASS — 0 / 0 |
 | **UAT-23** | **BR-24** | Unripe promise is Outstanding, not Broken | PASS — 0 |
@@ -142,11 +142,6 @@ ran, not that it produced a working file.
 | DSO bridge identity holds in Excel | PASS |
 | Priority Queue returns ranked rows under its filters | PASS — 25 rows |
 | No personal information in the saved file | PASS — creator, last-modified-by and company empty |
-
-Three defects were caught by this script that the build reported as successful: sheets
-referencing each other before they existed (`#REF!` throughout), a layout collision that returned
-a *plausible* wrong Best Possible DSO, and an `AvgDaysDelinquent` that disagreed with its own
-published components.
 
 ---
 
@@ -176,6 +171,4 @@ published components.
 | UAT cases | 25 | 25 pass | **100%** |
 | Workbook acceptance | 6 | 6 pass | **100%** |
 
-Every requirement is met and tested. The three that were previously deferred — unapplied cash,
-billing lag and promise-to-pay — required the schema change recorded in §2, and closing them
-changed a headline conclusion rather than merely adding metrics.
+Every requirement is met and tested.

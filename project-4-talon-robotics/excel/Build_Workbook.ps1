@@ -188,8 +188,7 @@ in
     # ------------------------------------------------------------------ Calc
     # Helper block for the queue ranking. Kept on its own sheet, and the
     # ranking block is offset dynamically rather than at a fixed row, because a
-    # fixed layout on a shared Calc sheet is how Project 2 produced a
-    # plausible-but-wrong BPDSO: two blocks silently overlapped.
+    # fixed layout on a shared Calc sheet can let two blocks overlap silently.
     $calc = $made['Calc']
     $calc.Range('A1').Value2 = 'CALC -- helper block for the Verification Queue ranking. Not a reporting sheet.'
     $calc.Range('A1').Font.Bold = $true; $calc.Range('A1').Font.Color = $GreyTxt
@@ -198,8 +197,7 @@ in
     # Excel walks the queue in SQL's published rank order and re-derives the
     # CUMULATIVE rig hours and the week boundary itself. It deliberately does
     # NOT re-implement the priority score: that would be a second definition of
-    # the ranking with nothing asserting the two agree, which is how Project 3
-    # ended up with a cost index that was wrong in both tools at once. What is
+    # the ranking with nothing asserting the two agree. What is
     # worth checking independently is the arithmetic that decides the week, and
     # that is what this block does.
     for ($i = 0; $i -lt $nQueue; $i++) {
@@ -356,7 +354,7 @@ in
     # rather than by cell. This block sits below the subsystem table, so its
     # row number moves whenever a subsystem is added -- and a checker holding a
     # fixed cell reference would then read a neighbouring figure and report it
-    # as a match. That is the Project 1 row-offset defect, in a different file.
+    # as a match.
     $wb.Names.Add('QueueOutstanding',     $d.Range("B$($sr+1)")) | Out-Null
     $wb.Names.Add('RigHoursOutstanding',  $d.Range("B$($sr+2)")) | Out-Null
     $wb.Names.Add('RigWeeksOutstanding',  $d.Range("B$($sr+3)")) | Out-Null

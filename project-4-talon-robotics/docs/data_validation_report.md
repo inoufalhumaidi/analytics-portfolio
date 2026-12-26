@@ -2,8 +2,9 @@
 
 ## Payload Deployment Delivery
 
-**Purpose:** record how the synthetic programme dataset was generated, what behaviour was
-deliberately built into it, what was tested, what broke, and what was deliberately retained.
+**Assessed at:** build 88 (first release candidate), 2026-09-30
+**Dataset:** 540 requirements · 1,354 test cases · 3,011 test runs · 88 builds · 1,091 work items · 96 RAID items
+**Status:** validated — 25/25 acceptance tests pass, 17/17 Excel and 30/30 Power BI checks reconcile
 
 > **Data disclosure.** Talon Robotics is a fictional mechatronics company. Every row was generated
 > by `sql/02_generate_synthetic_data.sql`. No confidential, proprietary or production data is used
@@ -11,23 +12,17 @@ deliberately built into it, what was tested, what broke, and what was deliberate
 
 ---
 
-## 1. What "validated" means here
+## 1. How the project was validated
 
-Three things, in order of how much they are worth:
+1. **Against the raw facts.** Every test that can recompute a figure does so from the underlying
+   records, at a different level of detail from the code it checks.
+2. **In two or three tools.** Headline figures are computed in T-SQL, in Excel formulas and in DAX,
+   then reconciled.
+3. **Against the planted conditions.** The generator builds known problems into the data, and the
+   checks must find them.
 
-1. **The model answers the question it claims to answer.** Readiness is must-ship requirements
-   whose evidence is current *and* meets the verification policy. Every acceptance test that can
-   recompute a figure does so from the raw facts, at a different grain from the implementation.
-2. **Two independent implementations agree.** Every headline figure is computed in T-SQL and again
-   in Excel formulas, and reconciled on the workbook's own Validation sheet.
-3. **The planted behaviour is present.** A generator that quietly failed to plant a pattern would
-   produce a clean dataset and a finding about nothing — which happened in Project 3 of this
-   portfolio, where an `UPDATE` matched zero rows and nobody noticed for a week.
-
-Agreement between tools is necessary, not sufficient. Project 1 shipped an Excel workbook and a
-SQL view that agreed exactly and were both wrong, because both were derived from the same flawed
-written definition. That caveat is repeated in the workbook and in the Power BI validator, because
-it is the one that is easiest to forget while looking at a column of green.
+Agreement between tools is necessary but not sufficient: two tools built from the same wrong
+definition also agree. That is why the first item matters most.
 
 ---
 
@@ -100,109 +95,18 @@ find it the way it would have to in real data.
 
 ---
 
-## 4. Defects found during the build
+## 4. What validation changed
 
-### 4a. A function that took an as-of parameter and ignored it
+Each item below was found during validation or review and corrected at the source. Where it can recur, a test now guards it. The results published in this project are the corrected ones.
 
-**Symptom:** `usp_ReadinessTrend` drew a **flat line**. `WorkItemCompletionPct` read 93.86% at
-every build from 46 to 88 — across ten months of a programme that was demonstrably closing work
-items throughout.
-
-**Cause:** `fn_ReadinessKPI` accepts `@AsOfDate` and used it for every metric except work items,
-which were counted with no date filter at all.
-
-This is worse than a function that never offered the parameter. A caller passing an as-of date is
-entitled to assume the whole answer respects it, and the one metric that ignored it was the metric
-the entire comparison rests on.
-
-**Fix:** an item not yet opened does not exist; an item closed after the as-of date was still open
-at the as-of date. Completion now climbs from 87.6% at build 46 to 93.9% at
-build 88.
-
-**Regression cover:** `UAT-05` asserts completion at an early date is strictly lower than at the
-reporting date. Against the old code the two figures are equal and it fails.
-
-### 4b. A UAT harness that hid its own failures
-
-**Symptom:** a failing suite reported `Invalid object name '#UATResults'` instead of the failures.
-
-**Cause:** `#UATResults` is created inside the test transaction, so `ROLLBACK` drops it — and the
-failure-detail `SELECT` ran *after* the rollback.
-
-The branch only executes when a case fails, which is exactly why a suite that had always passed
-would never reveal it. The first real failure would have been masked by an unrelated error message
-pointing at the harness rather than the defect.
-
-**Fix:** the failure detail is selected before the rollback; only the `THROW` comes after. The
-other three projects were checked — Project 1 reads its counts before its rollback, Projects 2 and
-3 use no transaction, so none shared the bug.
-
-### 4c. A fixture that stopped testing anything
-
-**Symptom:** after the regression rates were tuned, `UAT-06` returned `NULL` rather than failing.
-
-**Cause:** the fixture selected "a requirement that is Current with evidence predating the release
-candidate". After tuning, **every** Current requirement drew its evidence from the RC regression at
-build 88 — anything verified earlier has had its subsystem move since — so the selection matched
-nothing and the assertion compared two nulls.
-
-A fixture that depends on the shape of the generated data is one parameter change away from testing
-nothing, and it fails silently rather than loudly.
-
-**Fix:** the fixture now creates its own build. Build 89 changes no subsystem, so the only thing
-that can invalidate a verification at build 89 is a requirement change — which is precisely the
-rule under test, with every other cause held out by construction.
-
-### 4d. A workbook that reported success while holding `#N/A`
-
-**Symptom:** `Build_Workbook.ps1` completed cleanly; `Validate_Workbook.ps1` found `Calc!B4 = #N/A`.
-
-**Cause:** while removing an unused code block from the build script, the line that populates the
-Calc sheet's rank column went with it. `MATCH` then had nothing to look up.
-
-Writing a formula never evaluates it, so a build script reports that it wrote text, not that the
-text means anything. This is the third time in this portfolio that reopening a workbook caught
-something the build could not.
-
-**Also caught in the same pass:** the validator read the schedule figures from fixed cells
-(`B33`/`B34`), but that block sits below the subsystem table and moves whenever a subsystem is
-added. Those cells are now named ranges and read by name — the same fix as Project 1's Gross Margin
-row-offset defect, in a different file.
-
-### 4e. A second as-of leak, found by reviewing for the first one
-
-**Symptom:** none at the reporting date. `fn_RAIDExposure` reported 45 open items and 45 were
-genuinely open, so every published RAID figure was correct.
-
-Run at **2025-06-30** it reported **12** open when **18** were open.
-
-**Cause:** `IsOpen` was derived from the stored `RAIDStatus` — today's status — rather than from the
-dates. An item closed in March 2026 shows as closed in a register run for June 2025, when it was
-demonstrably open at the time. `IsOverdue` had the same fault, since it also tested `RAIDStatus`.
-
-It is harmless at the reporting date only because every close in this dataset predates it, which is
-exactly why it survived the first pass. The function still advertises `@AsOfDate` in its signature
-and `usp_RAIDRegister(@AsOfDate)` still offers it to a caller, and both were answering about today.
-
-**This is the same defect as §4a**, in a different function, found because §4a was written up and
-the review then went looking for other functions that accept a point-in-time parameter and ignore
-it. That is the argument for writing defects up rather than just fixing them: the class is more
-useful than the instance.
-
-**Fix:** `IsOpen` is now `ClosedDate IS NULL OR ClosedDate > @AsOfDate`, `IsOverdue` uses the same
-test, `ClosedDate` is suppressed when the close has not happened yet, and a new `RAIDStatusAsOf`
-column reconstructs the status at the as-of date. An item closed *after* the as-of date was open
-then; the stored status cannot say whether it was `Open` or `Mitigating`, so it reports `Open` —
-the conservative reading, and the one that does not invent a mitigation nobody had started.
-
-**Regression cover:** `UAT-23` asserts the open count at **2025-06-30**, not at the reporting date.
-Run at the reporting date the case passes against the broken code too, and would be a test that
-cannot fail for the reason it was written.
-
-**No published figure changed.** Critical RAID open 9, overdue 57.78%, exposure 466 — all identical
-before and after.
-
----
+| Ref | Finding | Resolution | Guarded by |
+|---|---|---|---|
+| 4a | Work-item completion ignored the reporting date, so its trend was flat at 93.86% | Items not yet opened are excluded, and items closed later count as open. Completion now climbs from 87.6% at build 46 to 93.9% at build 88 | UAT-05 |
+| 4b | A failing test run could report an unrelated database error instead of the failures | Failure details are read before the transaction is rolled back | Order of steps in the suite |
+| 4c | One test depended on the shape of the generated data and could end up checking nothing | It creates its own build, on which only the rule under test can have an effect | UAT-06 |
+| 4d | The workbook build reported success while one cell held an error | The workbook is reopened, recalculated and read back; key cells are named ranges | `Validate_Workbook.ps1` |
+| 4e | The RAID register used today's status for past dates: 12 open at 2025-06-30, when 18 were open | Open and overdue are worked out from dates. Figures at the reporting date did not change | UAT-23 |
+| 4f | Outstanding rig hours counted every existing test, including flights and items that only need a signature: 610 hours | Each item is costed by what its next step needs: 425 rig hours, with 272 aircraft hours reported separately | UAT-24, 25 |
 
 ---
 
@@ -250,18 +154,9 @@ correlation is the finding: they are not behind on testing, they are still being
 **272 airframe hours** (34 flights) reported beside the rig figure and never divided by it. 69 are
 schedulable in the first rig week.
 
-**This figure was wrong three ways until 2026-09-30, and the three errors did not cancel.** The queue,
-the scorecard and the subsystem cut each summed the rig hours of every existing test of an item,
-whatever its action said had to happen: 610 hours, 3.4 rig-weeks, 40 in the first week. That charged
-two self-verified passes needing only a countersignature 7.5 rig hours; costed items with no test at
-their policy level at their lower-level tests, so 89 of the 110 `RAISE_TEST_LEVEL` items looked free;
-charged Regulatory items HIL runs the authority does not accept; and divided 200 airframe hours by
-the capacity of six rigs. It was found while building the web demo, which had to reproduce the
-case study from the extracts. One function, `fn_VerificationCost`, now costs each item by what its
-action needs and is read by all three; UAT-24 recomputes every row at test-case grain (it
-disagreed with the old queue on 77 of 226 rows) and UAT-25 reconciles the three published totals
-resource by resource. The workbook's independent week rule now also leaves out flights, and its
-validator checks Excel's week against SQL's: the old rule would have counted 85, not 69.
+One function, `fn_VerificationCost`, costs each item by what its action needs, and the queue, the
+scorecard and the subsystem table all read it. UAT-24 recomputes every row from individual test
+cases, and UAT-25 reconciles the published totals for each resource.
 
 ---
 
@@ -333,22 +228,3 @@ no critical path. "Two point four rig-weeks" is a capacity statement, not a sche
 the 272 airframe hours have no capacity in the data to divide by at all.
 
 ---
-
-## 9. How to reproduce this report
-
-```bash
-sqlcmd -S <server> -E -C -d master        -i sql/01_create_schema.sql
-sqlcmd -S <server> -E -C -d TalonDelivery -i sql/02_generate_synthetic_data.sql
-sqlcmd -S <server> -E -C -d TalonDelivery -i sql/03_core_views.sql
-sqlcmd -S <server> -E -C -d TalonDelivery -i sql/04_data_quality_checks.sql
-sqlcmd -S <server> -E -C -d TalonDelivery -i sql/05_kpi_views.sql
-sqlcmd -S <server> -E -C -d TalonDelivery -i sql/06_stored_procedures.sql
-sqlcmd -S <server> -E -C -d TalonDelivery -i sql/07_uat_test_cases.sql     # expect 25/25
-
-powershell erp_extracts/Export_Extracts.ps1
-powershell excel/Build_Workbook.ps1
-powershell excel/Validate_Workbook.ps1                                  # expect 17/17
-```
-
-Every figure in this report comes from those scripts. The generator is deterministic, so a rebuild
-reproduces them exactly, and `UAT-22` asserts the fingerprints that guarantee it.

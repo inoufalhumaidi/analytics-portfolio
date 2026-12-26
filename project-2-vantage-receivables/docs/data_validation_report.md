@@ -11,21 +11,14 @@
 
 ---
 
-## 1. What "validated" means here
+## 1. How the project was validated
 
-A dataset is not validated because a query returned rows. It is validated when the things that
-would let it produce confident, plausible, wrong answers have each been tested and found not to
-be happening.
-
-| Mechanism | Catches | Blind to |
+| Layer | What it catches | What it cannot catch |
 |---|---|---|
-| **Constraints and creation gates** | Structurally impossible rows | Anything internally consistent but wrong |
-| **Behavioural data-quality checks** (`sql/04`) | Records individually valid but collectively impossible | Defects that look like normal business behaviour |
-| **Cross-implementation reconciliation** | A metric implemented twice that disagrees | A definition wrong in the same way twice |
-| **Modelling adequacy** | A category the schema cannot express | Whatever nobody thought to model |
-
-The fourth row was added after the fact described in §3.1, which is the most instructive finding
-in this report.
+| Database constraints and creation checks | Structurally impossible rows | Data that is consistent but wrong |
+| Behavioural data-quality checks (`sql/04`) | Records that are valid alone but impossible together | Defects that look like normal business |
+| The same figure computed in two tools | Two implementations that disagree | A definition that is wrong in both |
+| Cutting figures by two dimensions at once | Patterns no single view shows | Whatever nobody thought to cross |
 
 ---
 
@@ -47,186 +40,20 @@ recreating, regenerating and comparing fingerprints.
 
 ---
 
-## 3. Defects found during the build
+## 3. What validation changed
 
-### 3.1 A modelling limitation that was silently mis-attributing 2.38 days of DSO
+Each item below was found during validation or review and corrected at the source. Where it can recur, a test now guards it. The results published in this project are the corrected ones.
 
-This is not a coding defect. It is the more dangerous kind: a schema that could not express a
-real category, so the category was charged to something else and nobody could tell.
+| Ref | Finding | Resolution | Guarded by |
+|---|---|---|---|
+| 3.1 | **Unmatched cash was counted as late payment.** Receipts and their matching to invoices shared one table, so money in the bank with no matching invoice could not be shown | Split into `Fact_CashReceipt` and `Fact_CashApplication`. $419,392.13, or 2.38 days of DSO, moved from "customers are late" to "our own cash is not applied" | UAT-18, 19, 20 |
+| 3.2 | **Instalment plans on discount terms never completed.** The generator left a 40% balance on 208 invoices, which looked like a real finding about discount terms. It showed up only when ageing was cut by payment terms | A customer who takes the discount pays in full, so is never a part-payer | UAT-15 |
+| 3.3 | Five invoices were written off at full value although a credit had already reduced them | The write-off is limited to what is still owed | `ADJUSTMENT_EXCEEDS_INVOICE` |
+| 3.4 | Published differences did not equal the published parts (16.81 against 16.80) | A derived figure is always computed from its parts as published, in SQL and in Excel | UAT-05, 11 |
+| 3.5 | Collectable exposure was tested only for being within bounds, which its own formula guarantees. The gate also reported failure without stopping the run | The test recomputes the value independently; the gate and the test suite now raise an error | UAT-08, `usp_RunDataQualityChecks` |
+| 3.6 | Rebuilding every screen from the extracts showed that some rules had been checked at one date only: the DSO breakdown was a cent out in five earlier months, and an account that had already paid could reach a call list in two | The breakdown closes in every month, and accounts to be matched are kept off every call list | UAT-04, 20, at every month-end |
 
-The original model held a cash receipt and its application to an invoice in **one row**
-(`Fact_Payment`). That makes two different questions collapse into one:
-
-- *Is this invoice open?*
-- *Does this customer owe us money?*
-
-They are not the same question, and the difference between them is **unapplied cash** — money in
-the bank that no remittance advice has matched. With a single table it had no representation at
-all, so every dollar of it looked like a customer who had not paid.
-
-**Splitting the fact into `Fact_CashReceipt` (the bank event) and `Fact_CashApplication`
-(receipt → invoice) moved $419,392.13 — 2.38 days of DSO — out of "customers are paying late"
-and into "we have not applied our own cash".**
-
-It also made two further rules expressible:
-
-- The date that reduces a balance is the **application** date, not the receipt date. Cash banked
-  on 28 December and matched on 4 January must not cure a December ageing bucket. 36 applications
-  worth $165,306 fall in exactly that window in this dataset.
-- A receipt with no applications against it is fully unapplied. 57 receipts are in that state,
-  the oldest of them for 668 days. (The 679-day figure published elsewhere is a different population: the oldest receipt carrying *any* unapplied remainder, whether or not part of it was matched.)
-
-**The lesson:** a modelling shortcut that cannot represent a category will not leave a gap in the
-output. It will attribute that category to whatever it *can* represent, and the result looks
-complete.
-
-### 3.2 Instalment plans stalled permanently on discount terms — fixed
-
-The payment generator paid 60% of a partial invoice on the first instalment and only emitted the
-second when the invoice was *not* a discount-taker:
-
-```sql
--- the amount rule and the row filter disagreed about the same condition
-* CASE WHEN i.IsPartial = 0 THEN 1.0 WHEN s.Seq = 1 THEN 0.6 ELSE 0.4 END
-...
-AND (s.Seq = 1 OR (i.IsPartial = 1 AND i.TakesDiscount = 0))
-```
-
-208 invoices carried a 40% residual that could never clear. Because `2/10NET30` is the only terms
-code with a discount, the entire defect landed on one cohort and presented as a striking finding:
-
-> *"47.4% of open `2/10NET30` invoices are more than 90 days past due, against 2.3% on NET30."*
-
-That finding was false. Every row was internally consistent, the settlement identity held to the
-cent, and the ageing buckets summed correctly. It surfaced only when open AR was cut by ageing
-**and** payment terms together.
-
-The fix is domain logic rather than a patch — a settlement discount is earned by paying in full
-inside the discount window, so a discount-taker is never a partial payer:
-
-```sql
-UPDATE #Inv SET IsPartial = 0 WHERE TakesDiscount = 1;
-```
-
-**UAT-15** is the regression guard. Its premise had to be revised once unapplied cash existed: a
-part-paid invoice can now legitimately stall because the receipt covering its remaining
-instalment was never matched. The test therefore asserts that no stall is *unexplained* — one
-remains, against a tolerance of five.
-
-### 3.3 Write-off booked at face value over an existing credit memo — fixed
-
-The generator wrote off the full invoice amount even where a credit memo had already reduced what
-was owed, leaving five invoices with adjustments exceeding their own value. Found by
-`ADJUSTMENT_EXCEEDS_INVOICE`; now 0.
-
-### 3.4 Two published figures that disagreed with their own components — fixed
-
-`AvgDaysDelinquent` is `DSO − BPDSO`. All three were rounded to two decimals independently, so
-the page published 63.07, 46.27 and **16.81** while a reader doing the subtraction got **16.80**.
-Caught by **UAT-11**.
-
-Earlier in the build the same class appeared differently: `fn_DSO` divided before multiplying
-while `fn_DSOBridge` multiplied before dividing, so the two objects published a classic DSO
-differing by one cent. Caught by **UAT-05**.
-
-Both are now governed by one rule, applied in SQL *and* in the Excel implementation: **a derived
-figure is computed from its components as published, not from their unrounded intermediates.**
-
----
-
-### 3.5 Four defects found in a later review (2026-09-19)
-
-This project was reviewed last of the three, after the same review had found a wrong headline
-figure in each of the other two. All four findings below are things that were true of the shipped
-project, not of an early draft.
-
-**The QA gate printed FAIL and returned exit code 0.** `usp_RunDataQualityChecks` ended its failure
-branch with a `PRINT`, so `sqlcmd -b` reported success. The README described it as *"12 behavioural
-checks + a gate that can fail the build"*; it could not fail anything. This matters more here than
-in the sibling projects, because this gate is **meant** to fail — 96 planted duplicate receipts
-mis-state AR by 3.421% against a 1% tolerance, and that failure is the demonstration that the
-detector fires. Failing silently made the demonstration decorative.
-
-Now `THROW`s. Verified in both directions: exit 1 at the shipped tolerance, exit 0 when the
-tolerance is loosened past 3.421%.
-
-Two smaller things in the same procedure: the two failure conditions were chained with `ELSE IF`,
-so a per-check rate breach suppressed the AR mis-statement figure entirely — the gate announced one
-reason and went quiet about the other, and which one you saw depended on the order they were
-written in. Both are now evaluated and both reported.
-
-**"Three accounts over limit" — there is one.** The scorecard row read
-*"Credit utilisation 17.70%, Green — Three accounts over limit, one at 106%"*. Exactly one account
-(C0297) exceeds its credit line, at 106.10%. The other two are at 98.28% and 80.92%: above the 80%
-target, comfortably **under** their limits. The claim conflated "three accounts breaching the amber
-threshold" with "three exceeding their credit line", and the second is the one a credit manager
-acts on. Restated as *"One account over limit at 106%; three above the 80% target."*
-
-**UAT-08 could not fail.** It asserted that `CollectableExposure` lies between 0 and
-`WeightedExposure`. Both bounds hold **by construction**: the figure is floored by an explicit
-`ELSE 0`, and it is produced by subtracting two non-negative quantities. No arithmetic error in
-between can violate either.
-
-That is the precise failure this case was written to catch — `sql/05_kpi_views.sql` records an earlier defect
-where raw disputed dollars were subtracted from a risk-weighted total, mixing units and driving the
-figure negative. With the floor in place that defect would now be **absorbed**, silently demoting
-the worst-affected accounts to the bottom of the call list rather than showing a negative number.
-And the clamp is load-bearing, not a corner case: **32 of the 272 queued accounts** currently sit
-in the clamped region.
-
-Two changes. `fn_PriorityActionQueue` now also publishes `NetCollectablePosition`, the same figure
-*before* the floor, which is allowed to be negative — a negative value is information, meaning
-Vantage holds more of that customer's cash than their risk-weighted exposure, so the work is
-matching money rather than chasing it. And `UAT-08` now recomputes the value from `fn_CustomerAR`
-and asserts equality, in addition to the bounds.
-
-**A partial UAT run looked like a clean one.** While editing UAT-08 a compile error killed the
-script at case 8. The suite still reached its report and printed **"UAT RESULT: 8 passed, 0
-failed"** — a run in which 17 of 25 cases never executed, indistinguishable from a clean run of a
-shorter suite, and it raised nothing. The harness counted what ran, not what should have run.
-
-All three projects now assert an expected case count before reporting, and raise if the two
-disagree.
-
-**Also hardened:** `excel/Validate_Workbook.ps1` held 17 hardcoded expected values. All 17 were
-correct, but a frozen snapshot is the shape that went stale in Project 3 — if the SQL logic moves,
-the workbook follows it while the validator keeps comparing against the old number. It now reads
-each figure from SQL at runtime **and** separately checks SQL against the published value, so
-"Excel disagrees with SQL" and "SQL has moved since the documents were written" are reported as the
-different problems they are.
-
-### 3.6 Three defects found by building the web demo (2026-09-29) — fixed
-
-The Streamlit demo had to reproduce every case-study figure from the committed extracts alone,
-which is a stricter reading than any earlier check made. It found two more instances of the
-rounding class in 3.4, and a routing rule that held only by coincidence.
-
-- **`PaperCollectionsGap` subtracted the unrounded CEIs.** At 2024-06 the view published a gap of
-  **0.74** beside `CEI_Book` 71.80 and `CEI_Cash` 71.05; a reader subtracting got 0.75, which is
-  what the case study printed. Also 2025-04, -06 and -08. It is now the difference of the two CEIs
-  as published.
-- **The DSO bridge left a 0.01 residual in five months.** `LatenessDays` was rounded on its own, so
-  granted + dispute + lateness missed classic DSO by a cent at 2024-06, 2024-08, 2025-02, 2025-03
-  and 2025-05. It is now the published total less the two published parts, as `AvgDaysDelinquent`
-  is. **UAT-04 checked one date, 2025-12-31, where the residual happened to be zero**; it now
-  checks every month-end.
-- **An account that had already paid could reach a collector's call list.** The rule that
-  `APPLY_CASH` accounts are never called was not in the view: they were ranked for call slots like
-  any other account, and at 2025-12-31 none happened to rank high enough. At 2025-06-30 and
-  2025-07-31, C0095 — cash banked, recommended action *"Do not call"* — was on its collector's
-  list. **UAT-20 also checked only 2025-12-31.** The view now ranks `APPLY_CASH` accounts last
-  within their collector and keeps them off the list outright, and UAT-20 checks every month-end:
-  0 of 688 `APPLY_CASH` account-months. At the reporting date the list is unchanged (the same 65
-  accounts); only the collector ranks below them moved.
-
-Each widened test failed on the old SQL before the fix went in. All figures quoted in the case
-study at 2025-12 are unchanged.
-
-A fourth, latent, was fixed on 2026-09-30: the trailing-twelve-month weighted average terms and
-billing lag used `BETWEEN DATEADD(MONTH, -12, @AsOf) AND @AsOf`, inclusive at both ends, so each
-window was 366 days and consecutive month-ends shared a day. The window now starts the day after.
-No quoted figure moves: at 2025-12 terms are still 46.68 days and lag 1.78; across the 23
-month-ends, terms move by at most 0.02 days in five months and lag by 0.01 in one.
+**Why 3.1 matters beyond this project.** A model that cannot represent a category does not leave a gap. It assigns that category to something else, and the result looks complete. The split also enforces the rule that the *matching* date reduces a balance, never the receipt date: 36 matches worth $165,306 fall on the wrong side of the reporting date otherwise.
 
 ---
 
@@ -234,8 +61,8 @@ month-ends, terms move by at most 0.02 days in five months and lag by 0.01 in on
 
 **96 duplicate cash receipts**, worth $371,039.99, producing 101 over-applied invoices.
 
-These are planted and they stay. A data-quality layer nobody has watched fire is not a control,
-it is an assertion. **UAT-17** asserts that exactly 96 duplicate bankings are found and that they
+They are planted, and they stay so that the data-quality layer has something real to catch.
+**UAT-17** asserts that exactly 96 duplicate bankings are found and that they
 are the sole cause of over-application.
 
 Note that `DUPLICATE_RECEIPT` and `OVER_APPLIED_CASH` report the *same* $371,039.99 — the cause
@@ -267,17 +94,12 @@ suppress it.
 
 ### Two design points in this table
 
-**`CountsTowardExposure` stops double counting.** An earlier version summed `AmountAtRisk` across
-every check and reported $954k of mis-statement against a true $381k, on the data as it stood then
-(the true figure today is $371,040). Each defect now carries an
-`ImpactClass`, and only the check that actually mis-states the balance contributes to the total.
-The threshold is a percentage of open AR rather than a fixed dollar figure, because an absolute
-threshold silently tightens or loosens as the book grows.
+**`CountsTowardExposure` prevents double counting.** A duplicate receipt and the over-applied
+invoice it causes are the same money, so only one of them counts. The tolerance is a share of open
+receivables, not a fixed amount, so it does not loosen as the book grows.
 
-**`EntityType` is declared in the catalog, not inferred from the rows a check returns.** A check
-that finds nothing has no rows to infer from, so it was falling back to the invoice count and
-reporting its rate against the wrong denominator — correct only while it was failing. Both
-zero-count checks above now scan the right population (29,312 applications, not 29,971 invoices).
+**Each check declares what it scans.** A check that finds nothing still reports the population it
+covered, for example 29,312 cash applications, so "clean" can be told apart from "not checked".
 
 ---
 
@@ -317,24 +139,14 @@ running-sum and a `TOP 1`; Excel computes it with a twelve-row helper block, `AG
 and `INDEX`. Two genuinely different implementations of a non-trivial algorithm agreeing to one
 thousandth of a day is meaningful evidence that the definition is right.
 
-### Residual differences, and one that was the test's fault
-
-Differences are not all exactly zero and should not be: SQL rounds to `DECIMAL(9,2)` at
-publication while Excel carries full binary precision, so half-a-cent is the correct tolerance.
-
-Two checks originally failed for reasons that were the *test's*, not the data's:
-
-1. A check compared Excel's twelve-month sales total against SQL's `SalesPerDay` multiplied back
-   up by 365, magnifying a half-cent rounding into a $1.02 gap. It now compares per-day.
-2. The promise kept-rate summed the whole extract in Excel while SQL windowed to twelve months, a
-   0.02-point definitional mismatch. The Excel formula now carries the same window, so the two
-   are comparing the same population.
+Differences are not all exactly zero, and should not be: SQL rounds to two decimals when it
+publishes while Excel keeps full precision, so half a cent is the right tolerance.
 
 ---
 
 ## 7. Structural assertions
 
-verified by `sql/08_uat_test_cases.sql`, **25 of 25 passing**.
+Verified by `sql/08_uat_test_cases.sql`, **25 of 25 passing**.
 
 | Property | Test | Why it would matter if it broke |
 |---|---|---|
@@ -391,24 +203,3 @@ verified by `sql/08_uat_test_cases.sql`, **25 of 25 passing**.
    simply not sufficient, and each of the three now ships with its cohort cut attached.
 
 ---
-
-## 9. How to reproduce this report
-
-```bash
-sqlcmd -S <server> -E -C -d master    -i sql/01_create_schema.sql
-sqlcmd -S <server> -E -C -d master    -i sql/02_generate_synthetic_data.sql
-sqlcmd -S <server> -E -C -d VantageAR -i sql/03_core_views.sql
-sqlcmd -S <server> -E -C -d VantageAR -i sql/04_data_quality_checks.sql
-sqlcmd -S <server> -E -C -d VantageAR -i sql/05_kpi_views.sql
-sqlcmd -S <server> -E -C -d VantageAR -i sql/06_dso_bridge.sql
-sqlcmd -S <server> -E -C -d VantageAR -i sql/07_stored_procedures.sql
-sqlcmd -S <server> -E -C -d VantageAR -i sql/08_uat_test_cases.sql     # expect 25/25
-
-powershell erp_extracts/Export_Extracts.ps1
-powershell excel/Build_Workbook.ps1
-powershell excel/Validate_Workbook.ps1                              # expect 27/27
-```
-
-`08` raises and stops the batch if any acceptance criterion fails; `Validate_Workbook.ps1` exits
-non-zero if any formula resolves to an error or any figure fails to reconcile. Neither is
-advisory.
