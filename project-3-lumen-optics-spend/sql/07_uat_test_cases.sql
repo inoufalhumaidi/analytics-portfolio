@@ -246,10 +246,15 @@ UAT-12  The cost index equals the like-for-like index, recomputed at PAIR grain.
         A test that cannot fail for the reason it was written is not a test.
         This version recomputes the index at the grain the definition is stated
         in, which is the grain the implementation got wrong.
+
+        It also decides what was DELIVERED for itself, by looking for a goods
+        receipt, rather than reading the IsReceived flag the function uses.
 --------------------------------------------------------------------------- */
 DECLARE @indexUnder100 INT = (SELECT COUNT(*) FROM dbo.fn_VendorScorecard('2025-12-31') WHERE CostIndexVsBest < 99.99);
 DECLARE @indexMismatch INT;
-;WITH C AS (SELECT * FROM dbo.fn_POLineCost('2025-12-31') WHERE PONumber NOT LIKE 'PO-D%'),
+;WITH C AS (SELECT * FROM dbo.fn_POLineCost('2025-12-31') c WHERE PONumber NOT LIKE 'PO-D%'
+           AND EXISTS (SELECT 1 FROM dbo.Fact_GoodsReceipt g
+                       WHERE g.POLineKey = c.POLineKey AND g.ReceiptDateKey <= 20251231)),
 PV AS (SELECT PartKey, VendorKey, Landed = SUM(LandedCost), Accepted = SUM(ISNULL(QtyAccepted,0)),
               CPA = SUM(LandedCost) / NULLIF(SUM(ISNULL(QtyAccepted,0)), 0)
        FROM C GROUP BY PartKey, VendorKey HAVING SUM(ISNULL(QtyAccepted,0)) > 0),
@@ -259,12 +264,13 @@ Expect AS (SELECT pv.VendorKey,
            FROM PV pv JOIN PB pb ON pb.PartKey = pv.PartKey
            GROUP BY pv.VendorKey)
 SELECT @indexMismatch = COUNT(*)
-FROM dbo.fn_VendorScorecard('2025-12-31') s
-JOIN Expect e ON e.VendorKey = s.VendorKey
-WHERE ABS(s.CostIndexVsBest - e.Idx) > 0.01;
+FROM Expect e
+LEFT JOIN dbo.fn_VendorScorecard('2025-12-31') s ON s.VendorKey = e.VendorKey
+WHERE s.CostIndexVsBest IS NULL            -- a missing index is a mismatch, not a pass
+   OR ABS(s.CostIndexVsBest - e.Idx) > 0.01;
 
 INSERT INTO #UATResults VALUES ('UAT-12','Vendor scorecard',
- 'CostIndexVsBest is at least 100 and equals the index recomputed at pair grain',
+ 'CostIndexVsBest is at least 100 and equals the index recomputed at pair grain on delivered orders',
  '0 under 100, 0 mismatched',
  CAST(@indexUnder100 AS VARCHAR(20)) + ' / ' + CAST(@indexMismatch AS VARCHAR(20)),
  CASE WHEN @indexUnder100 = 0 AND @indexMismatch = 0 THEN 'PASS' ELSE 'FAIL' END,

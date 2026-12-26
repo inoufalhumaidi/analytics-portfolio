@@ -172,9 +172,15 @@ per vendor.
 
 CostPerAcceptedUnit cannot be averaged across vendors, because vendors supply
 different parts at different base prices -- an average across a mixed basket
-compares nothing. The scorecard therefore reports the INDEX: for each part a
-vendor shares with another supplier, how its cost per accepted unit compares
-with the best available on that same part. That is a like-for-like number.
+compares nothing. The scorecard therefore reports the INDEX: across
+every part a vendor has had accepted, how its cost per accepted unit compares
+with the best available on that same part. That is a like-for-like number. A
+part with no other supplier counts at 100.
+
+The index counts DELIVERED orders only. An order still in transit has a landed
+cost and no accepted units yet, so counting it charges the vendor for parts
+nobody has received. The spend, contract and PPV columns still count every order
+placed, duplicates aside: TotalSpend is what was committed, delivered or not.
 --------------------------------------------------------------------------------
 */
 CREATE FUNCTION dbo.fn_VendorScorecard (@AsOf DATE)
@@ -191,12 +197,19 @@ AS RETURN
         WHERE NOT EXISTS (SELECT 1 FROM dbo.fn_DuplicatePOLines(@AsOf) d
                           WHERE d.POLineKey = c.POLineKey)
     ),
+    -- Delivered lines only, and only here: this step feeds only the index and
+    -- SharedParts. Filtering C instead would also cut open orders out of
+    -- TotalSpend.
+    -- The filter reaches a vendor through its RIVALS as well as its own orders,
+    -- because PartBest is taken from the same rows: a vendor with nothing
+    -- outstanding was flattered whenever the best alternative had open orders.
     PartVendor AS (
         SELECT PartKey, VendorKey,
                Landed = SUM(LandedCost),
                Accepted = SUM(ISNULL(QtyAccepted, 0)),
                CPA = SUM(LandedCost) / NULLIF(SUM(ISNULL(QtyAccepted,0)), 0)
-        FROM C GROUP BY PartKey, VendorKey
+        FROM C WHERE IsReceived = 1
+        GROUP BY PartKey, VendorKey
         HAVING SUM(ISNULL(QtyAccepted,0)) > 0
     ),
     PartBest AS (

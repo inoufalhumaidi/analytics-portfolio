@@ -243,12 +243,19 @@ requisitions included; committed spend is what was committed (§6).
 
 ```dax
 Cost per Accepted Unit =
-DIVIDE ( [Landed Cost], [Qty Accepted] )
+CALCULATE (
+    DIVIDE ( [Landed Cost], [Qty Accepted] ),
+    KEEPFILTERS ( POLine[IsReceived] = TRUE () )
+)
 ```
 
 Unit price answers *what did we agree to pay*. This answers *what did each usable part cost*. In
 optics the two diverge enough to reverse a supplier ranking, because a component that arrives
 outside specification was still paid for, still freighted, and cannot be built into a module.
+
+Only delivered orders count. An order in transit has a landed cost and no accepted units yet, so
+counting it made a vendor look dearer for having orders open. `[Landed Cost]` itself still counts
+every order placed.
 
 ```dax
 Cost Index vs Best =
@@ -270,7 +277,8 @@ CALCULATE (
             RETURN BestOnPart * Acc
         )
     RETURN DIVIDE ( MyCost, BestCost ) * 100,
-    KEEPFILTERS ( POLine[IsDuplicatePO] = FALSE () )
+    KEEPFILTERS ( POLine[IsDuplicatePO] = FALSE () ),
+    KEEPFILTERS ( POLine[IsReceived] = TRUE () )
 )
 ```
 
@@ -282,7 +290,7 @@ accepted quantity at the best cost per accepted unit any vendor achieved on the 
 what the vendor actually cost by that. 100 means best available on everything it supplies; 108
 means eight per cent dearer per usable part.
 
-Four things in it have to be right, and each of them, when wrong, still returned a plausible
+Five things in it have to be right, and each of them, when wrong, still returned a plausible
 number.
 
 **1. It aggregates per PART, never per PO line.** The SQL implementation of this index originally
@@ -312,9 +320,17 @@ numerator and nothing to the denominator, inflating the index.
 every rival's cost was computed from that buyer's orders only, and "the best any vendor achieved"
 quietly became "the best vendor this buyer happened to use". BUY-01, BUY-03 and BUY-05 each read
 exactly **100.00** (best available on everything) against true figures of 101.90, 102.66 and
-103.95. Who placed an order does not change what the market offered, so the inner `CALCULATE`
-clears `Dim_Buyer`. Dates and `POLine` attributes still scope the benchmark, so a period is
-compared with the same period.
+103.95 (as the index was defined then, before point 5). Who placed an order does not change what
+the market offered, so the inner `CALCULATE` clears `Dim_Buyer`. Dates and `POLine` attributes still
+scope the benchmark, so a period is compared with the same period.
+
+**5. Only delivered orders count.** An order in transit has a landed cost and no accepted units
+yet, so counting it charged a vendor for parts nobody had received. It reached rivals too, because
+the benchmark is taken from the same lines. Even after the first four were fixed and the index
+matched SQL to two decimals, it was still wrong, because SQL had the same flaw: agreement between
+the two proves they share a definition, not that the definition is right (validation report §3.11).
+The filter is needed here as well as in `[Cost per Accepted Unit]`, because `MyCost` sums
+`[Landed Cost]`, which counts every order placed.
 
 **It excludes duplicated requisitions**, matching `fn_VendorScorecard`: a vendor should not be
 ranked on a requisition somebody raised twice. The exclusion is a `KEEPFILTERS`, so it narrows a

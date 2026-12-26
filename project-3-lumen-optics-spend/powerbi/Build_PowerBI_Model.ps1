@@ -432,7 +432,15 @@ New-Measure $F "Rejected Value" "SUM ( POLine[RejectedValue] )" '\$#,0' "04 Qual
 
 # Unit price answers what we agreed to pay; this answers what each USABLE part
 # cost. In optics the two diverge enough to reverse a supplier ranking.
-New-Measure $F "Cost per Accepted Unit" "DIVIDE ( [Landed Cost], [Qty Accepted] )" '\$#,0.00' "04 Quality"
+# Delivered lines only: an order in transit has a landed cost and no accepted
+# units yet, so counting it made a vendor look dearer for having orders open.
+# [Landed Cost] itself still counts every order placed.
+New-Measure $F "Cost per Accepted Unit" @"
+CALCULATE (
+    DIVIDE ( [Landed Cost], [Qty Accepted] ),
+    KEEPFILTERS ( POLine[IsReceived] = TRUE () )
+)
+"@ '\$#,0.00' "04 Quality"
 
 # Like-for-like: each vendor against the cheapest available ON THE SAME PARTS.
 # An average across a mixed basket of parts compares nothing.
@@ -443,7 +451,7 @@ New-Measure $F "Cost per Accepted Unit" "DIVIDE ( [Landed Cost], [Qty Accepted] 
 # the index above 100 and moved 33 of 36 vendors' rank positions. And it drops
 # duplicated requisitions, matching fn_VendorScorecard: a vendor should not be
 # ranked on a requisition somebody raised twice.
-# Two traps here, both of which returned a plausible number:
+# Five traps here, each of which returned a plausible number:
 #
 # 1. MINX over CALCULATETABLE(VALUES(Dim_Vendor[VendorKey]), ALL(Dim_Vendor))
 #    builds the right LIST, but the context transition inside adds each row's
@@ -466,8 +474,14 @@ New-Measure $F "Cost per Accepted Unit" "DIVIDE ( [Landed Cost], [Qty Accepted] 
 #    the best price any vendor gave Lumen on that part, but POLine carries a
 #    BuyerKey, so under a buyer filter the benchmark became the best vendor THAT
 #    buyer happened to use: BUY-01, BUY-03 and BUY-05 each read exactly 100.00
-#    against true figures of 101.90, 102.66 and 103.95. Dates and POLine
-#    attributes still scope it, so a period is compared with the same period.
+#    against true figures of 101.90, 102.66 and 103.95 (as the index was
+#    defined then, before trap 5). Dates and POLine attributes still scope it,
+#    so a period is compared with the same period.
+# 5. Undelivered lines are excluded, matching fn_VendorScorecard. An order in
+#    transit has a landed cost and no accepted units, so counting it charged a
+#    vendor -- and, through the benchmark, its rivals -- for parts nobody had
+#    received. The filter is needed here as well as in [Cost per Accepted
+#    Unit]: MyCost sums [Landed Cost], which counts every order placed.
 New-Measure $F "Cost Index vs Best" @"
 CALCULATE (
     VAR PartsSupplied = FILTER ( VALUES ( Dim_Part[PartKey] ), [Qty Accepted] > 0 )
@@ -485,7 +499,8 @@ CALCULATE (
             RETURN BestOnPart * Acc
         )
     RETURN DIVIDE ( MyCost, BestCost ) * 100,
-    KEEPFILTERS ( POLine[IsDuplicatePO] = FALSE () )
+    KEEPFILTERS ( POLine[IsDuplicatePO] = FALSE () ),
+    KEEPFILTERS ( POLine[IsReceived] = TRUE () )
 )
 "@ '0.00' "04 Quality"
 

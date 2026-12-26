@@ -73,8 +73,16 @@ BOARD_ORDER = ["HourCompliancePct", "StressCompliancePct", "OverdueFlightCritica
 RAG = {"Red": RED, "Amber": AMBER, "Green": GREEN, "Grey": GREY}
 
 
+def extracts_stamp() -> tuple:
+    # Part of the cache key. A push updates the CSVs under a running app without
+    # restarting it, and a cache keyed on nothing would go on serving the old ones.
+    # It sees files only: when the source is SQL Server, restart to pick up new rows.
+    return tuple((p.name, p.stat().st_mtime_ns, p.stat().st_size)
+                 for p in sorted(data_access.EXPORT_DIR.glob("*.csv")))
+
+
 @st.cache_data(show_spinner="Loading from SQL Server or the extracts...")
-def load_all() -> dict[str, pd.DataFrame]:
+def load_all(stamp: tuple) -> dict[str, pd.DataFrame]:
     keys = [
         "fleet_kpi", "base_scorecard", "component_wear", "action_queue",
         "threshold_sweep", "alert_evaluation", "component_life", "reporting",
@@ -100,7 +108,7 @@ def metric_card(column, label: str, value: str, rag: str, sub: str = "") -> None
     )
 
 
-data = load_all()
+data = load_all(extracts_stamp())
 kpi = data["fleet_kpi"].set_index("MetricName")
 settings = dict(zip(data["reporting"]["SettingName"], data["reporting"]["SettingValue"]))
 as_of = settings.get("ReportingAsOfDate", "2026-09-30")

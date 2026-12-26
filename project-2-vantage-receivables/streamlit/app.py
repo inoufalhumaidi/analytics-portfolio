@@ -77,8 +77,14 @@ SCREENS = [
 ]
 
 
+def extracts_stamp() -> tuple:
+    # Part of the cache key. A push updates the CSVs under a running app without
+    # restarting it, and a cache keyed on nothing would go on serving the old ones.
+    return tuple((p.name, p.stat().st_mtime_ns, p.stat().st_size) for p in sorted(EXTRACTS.glob("*.csv")))
+
+
 @st.cache_data(show_spinner="Loading the committed extracts...")
-def load_all() -> dict[str, pd.DataFrame]:
+def load_all(stamp: tuple) -> dict[str, pd.DataFrame]:
     names = [
         "ar_kpi_monthly", "dso_bridge_monthly", "ar_targets", "monthly_credit_sales",
         "priority_action_queue", "ar_open_items", "cash_application_worklist",
@@ -109,7 +115,7 @@ def usd(value: float, cents: bool = False) -> str:
     return f"${value:,.2f}" if cents else f"${value:,.0f}"
 
 
-data = load_all()
+data = load_all(extracts_stamp())
 
 # The comparable window is a SQL flag: the ledger opens in January 2024 and
 # cannot show a representative ageing profile before late April.

@@ -450,10 +450,10 @@ in
     # ------------------------------------------------------ Vendor Scorecard
     $vs.Range('A1').Value2 = 'VENDOR SCORECARD'
     $vs.Range('A1').Font.Size = 16; $vs.Range('A1').Font.Bold = $true; $vs.Range('A1').Font.Color = $Navy
-    $vs.Range('A2').Value2 = 'Cost index compares each vendor with the cheapest cost per ACCEPTED unit on the same parts, so 100 is the best available and 108 is eight per cent dearer per usable part. Unit price alone cannot show this.'
+    $vs.Range('A2').Value2 = 'Cost index compares each vendor with the cheapest cost per ACCEPTED unit on the same parts, counting delivered orders only, so 100 is the best available and 108 is eight per cent dearer per usable part. Unit price alone cannot show this.'
     $vs.Range('A2:L2').Merge(); $vs.Range('A2').WrapText = $true; $vs.Range('A2').RowHeight = 28
 
-    $vh = @('Vendor','Name','Tier','Spend (12m)','Our share of their revenue %','On contract %',
+    $vh = @('Vendor','Name','Tier','Spend (all history)','Our share of their revenue %','On contract %',
             'Acceptance %','Rejected value','On-time %','Cost index vs best','Shared parts','Read')
     for ($i = 0; $i -lt $vh.Count; $i++) { $vs.Cells.Item(4, $i+1).Value2 = $vh[$i] }
     $vs.Range('A4:L4').Font.Bold = $true

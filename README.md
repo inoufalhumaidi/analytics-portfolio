@@ -58,7 +58,7 @@ Streamlit app, with nothing to install. Or start with the project [README](proje
 - **A queue that decides the action by leverage, not by value.** 185 vendor-part pairs ranked, bounded to the **43** a six-person sourcing team can actually run in a quarter — covering 66.1% of the gap — with the sole-source pairs that can be requalified routed to `DUAL_SOURCE` rather than into negotiations nobody can win, and 73 low-value pairs honestly parked as `ACCEPT`.
 - **A scripted Power BI model, reconciled rather than eyeballed.** 10 tables, 10 relationships and
 69 DAX measures are built by script into a live Desktop session, and a second script queries the
-model *in DAX* and reconciles 34 figures against the SQL that produces them — including the
+model *in DAX* and reconciles 35 figures against the SQL that produces them — including the
 like-for-like cost index for every vendor and every buyer, and the renegotiation queue row by row. That validator earned its place
 immediately: the first version of the cost-index measure returned exactly **100.00** for every
 filtered vendor, because the inner `MINX` intersected with the outer vendor filter and compared

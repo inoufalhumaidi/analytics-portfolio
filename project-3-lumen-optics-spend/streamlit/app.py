@@ -80,7 +80,8 @@ PUBLISHED_STATUS = {"ErosionCapturePct": "Red", "PPVPct": "Green", "AcceptanceRa
 # (1) Case study section 4.2: cost per accepted unit on LOM-0072 by order year.
 #     SQL's figure is SUM(LandedCost) / SUM(QtyAccepted) per vendor, as in
 #     fn_VendorScorecard's PartVendor CTE (sql/05), AFTER fn_DuplicatePOLines
-#     (sql/04) removes duplicate PO lines. po_line_cost.csv has no column that
+#     (sql/04) removes duplicate PO lines. No order for this part was still in
+#     transit, so PartVendor's delivered-only filter drops nothing here. po_line_cost.csv has no column that
 #     flags a duplicate -- only the generator's 'PO-D' prefix, which sql/04
 #     refuses to rely on -- so the published figures are quoted, not rebuilt.
 LOM_0072_QUOTED = (
@@ -101,8 +102,14 @@ SCREENS = ["Green, and the money is gone", "Where the gap sits", "Price is not c
            "Green lights, failing cohorts", "The queue", "Can the data carry it?"]
 
 
+def extracts_stamp() -> tuple:
+    # Part of the cache key. A push updates the CSVs under a running app without
+    # restarting it, and a cache keyed on nothing would go on serving the old ones.
+    return tuple((p.name, p.stat().st_mtime_ns, p.stat().st_size) for p in sorted(EXTRACTS.glob("*.csv")))
+
+
 @st.cache_data(show_spinner="Loading the committed extracts...")
-def load_all() -> dict[str, pd.DataFrame]:
+def load_all(stamp: tuple) -> dict[str, pd.DataFrame]:
     files = {
         "kpi": "spend_kpi_monthly.csv", "targets": "spend_targets.csv",
         "queue": "renegotiation_queue.csv", "erosion": "price_erosion.csv",
@@ -141,7 +148,7 @@ def decision(*recommendations: tuple[str, str, str]) -> None:
         st.success(f"**{action}**  \nOwner: {owner}.  \n{why}")
 
 
-data = load_all()
+data = load_all(extracts_stamp())
 kpi = data["kpi"].sort_values("AsOfDate")
 now = kpi.iloc[-1]
 as_of = str(now["AsOfDate"])
@@ -349,7 +356,8 @@ elif page == SCREENS[2]:
         ["VendorID", "VendorName", "VendorTier", "Lines", "TotalSpend", "AcceptanceRatePct",
          "RejectedValue", "OnTimePct", "CostIndexVsBest", "SharedParts"]], width="stretch", hide_index=True)
     st.caption("fn_VendorScorecard: all history, duplicate PO lines excluded. CostIndexVsBest "
-               "(100 = the best cost per accepted unit on the same parts) blends every year - the "
+               "(100 = the best cost per accepted unit on the same parts, delivered orders only) "
+               "blends every year - the "
                "comparison the lesson above warns against - so read it as a position, not a "
                "verdict. VendorID sits beside every name because VEN-024 and VEN-036 are both "
                "called Aperture Technologies.")

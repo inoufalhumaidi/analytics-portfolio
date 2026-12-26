@@ -191,7 +191,8 @@ the Power BI model alike.
 `usp_VendorScorecard`'s composite score changed accordingly. No headline KPI moved: the index feeds
 the vendor ranking, not the spend scorecard, and `fn_SpendKPI` never referenced it. Committed spend
 is unchanged at $142,314,429.11 — `UAT-13` asserts it, and it holds under both the old prefix test
-and the new behavioural one.
+and the new behavioural one. (The index was restated once more in §3.11; the values in this section
+are the ones in force at the time.)
 
 ### 3.8 The cohort table used a different average from the headline
 
@@ -283,6 +284,56 @@ each pair's own position (whether a second supplier is qualified; whether Lumen 
 the supplier's revenue; whether leverage is weak). The extract, the workbook and the Power BI model
 were refreshed, and the app's validator checks that no sole-source instruction claims an
 alternative (it flags all five on the old extract).
+
+### 3.11 The vendor cost index charged suppliers for orders still in transit (2026-12-26)
+
+**Symptom:** none. SQL, the workbook, the web demo and Power BI all showed the same index, and
+`UAT-12` passed.
+
+**The defect.** `CostIndexVsBest` divided the landed cost of *every* order by the units accepted *so
+far*. At the reporting date 174 orders worth $4,912,572 had not arrived (not counting the 26
+duplicated requisitions, which the index already left out). They added cost with no units against
+it, so a vendor could read dearer simply for having orders open at year end. The benchmark came from
+the same rows, so the effect also reached rivals: VEN-030 had nothing outstanding and was still
+wrong, because the suppliers it is compared with had inflated costs.
+
+Every check agreed because every check shared the definition. `UAT-12` recomputed the index at the
+right grain from the same wrong set of orders, and Power BI reconciled to SQL to two decimals.
+Reconciliation proves that two implementations agree, not that what they agree on is right.
+
+**The fix.** `PartVendor`, the step that feeds the index, now counts delivered orders only. The
+filter is there and not higher up because `TotalSpend` must still include open orders: committed
+spend is what was committed. No line is part-delivered in this data, so "delivered" needs no
+apportioning. `UAT-12` now decides what was delivered by looking for a goods receipt itself rather
+than reading the function's flag. Against the old function it fails with 33 vendors mismatched. It
+also counts a missing index as a mismatch now. Before, a filter written backwards would have passed:
+every index would be NULL, and SQL never counts a comparison with NULL. The Power BI measure
+carries the same filter, and all 36 vendors and 6 buyers reconcile.
+
+**Restated figures**
+
+| | Before | Now |
+|---|---:|---:|
+| Range of the index | 100.03 to 109.71 | 100.00 to 106.37 |
+| Vendors above 105, the workbook's "dearer" mark | 5 (VEN-036, 015, 023, 031, 028) | **1 (VEN-030)** |
+| Largest fall | VEN-036: 109.71 | 102.86 |
+| Largest rise | VEN-030: 102.51 | 106.37 |
+
+The index changed for 33 of the 36 vendors (27 down, 6 up), every vendor's rank on it moved, and
+`CompositeScore` changed for the same 33, by at most 1.37 points. Nothing else moved: spend,
+acceptance, on-time delivery, the renegotiation queue and every case-study figure are as they were.
+The LOM-0072 comparison is unaffected because no order for that part was outstanding.
+
+VEN-030's index rests on only 21 order lines, so read it as a prompt to look, not a finding.
+
+**The column beside it had the same flaw.** Power BI's `[Cost per Accepted Unit]`, shown next to the
+index on the Vendor Quality page, also divided the cost of every order by the units accepted so far.
+It read high for 129 of the 850 vendor, part and order-year combinations: 108 had an order still
+open, all in 2025, and the other 21 had a duplicated requisition, which never arrives. In 36 of the
+316 part-and-year views that show a cost for more than one supplier, the wrong vendor looked
+cheapest. VEN-004 on LOM-0112 in 2025 showed $966.07, against $868.32 on delivered orders. The
+validator had never compared this measure with SQL. The measure now counts delivered orders only and
+the validator checks it. No case-study figure is affected.
 
 ---
 
@@ -402,7 +453,7 @@ Verified by `sql/07_uat_test_cases.sql`, **21 of 21 passing**.
 | Nothing material is parked as `ACCEPT` | UAT-09 | Parking six figures because a supplier is large gives money away |
 | Category-manager capacity is respected | UAT-10 | A 185-row list is a ledger, not a plan |
 | The assigned buyer is the one who places the spend | UAT-11 | Regression guard on §3.6 |
-| Cost index is never below 100 | UAT-12 | Below 100 would mean the comparison is not like-for-like |
+| Cost index is at least 100 and equals a pair-grain recomputation on delivered orders | UAT-12 | Below 100 would mean the comparison is not like-for-like; the recomputation catches a wrong grain (§3.7) or undelivered orders (§3.11) |
 | Vendor scorecard ties to line level | UAT-13 | A fan-out join invents or loses money |
 | Procedures reject invalid arguments | UAT-14 | A silent fallback answers a question nobody asked |
 | The duplicate detector fires on the planted defects | UAT-15 | An untested detector is an assertion |
@@ -454,13 +505,6 @@ assertion.
 5. **Leverage weights are judgement.** The 40/20/30/10 split across alternatives, requalification
    time, revenue share and contract status is stated explicitly in both the SQL and the DAX so it
    can be argued with — but it is a judgement, not a measurement.
-
-6. **The vendor cost index includes orders that have not arrived.** `CostIndexVsBest` divides landed
-   cost on every order by the units accepted so far, so the 174 undelivered orders ($4.9M, all placed
-   in November and December 2025) add cost with no units against it yet. Most vendors read
-   dearer than they are, by up to 6.85 points (VEN-036: 109.71 published, 102.86 on delivered orders
-   only). Eight read cheaper, by up to 3.86 points (VEN-030: 102.51 published, 106.37 delivered),
-   because the best supplier they are compared with is inflated the same way.
 
 ---
 

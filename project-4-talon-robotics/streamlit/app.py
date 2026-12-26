@@ -66,8 +66,14 @@ RED, AMBER, GREEN, GREY = "#c00000", "#bf8f00", "#548235", "#808080"
 RAG = {"Red": RED, "Amber": AMBER, "Green": GREEN, "Grey": GREY}
 
 
+def extracts_stamp() -> tuple:
+    # Part of the cache key. A push updates the CSVs under a running app without
+    # restarting it, and a cache keyed on nothing would go on serving the old ones.
+    return tuple((p.name, p.stat().st_mtime_ns, p.stat().st_size) for p in sorted(EXTRACTS.glob("*.csv")))
+
+
 @st.cache_data(show_spinner="Loading the committed extracts...")
-def load_all() -> dict[str, pd.DataFrame]:
+def load_all(stamp: tuple) -> dict[str, pd.DataFrame]:
     names = ["readiness_kpi", "readiness_targets", "readiness_trend", "requirement_verification",
              "verification_policy", "subsystem_readiness", "build_churn", "verification_queue",
              "data_quality_summary", "raid_register"]
@@ -93,7 +99,7 @@ def decision(text: str) -> None:
     st.success(text)
 
 
-data = load_all()
+data = load_all(extracts_stamp())
 kpi = data["readiness_kpi"].iloc[0]
 reqs = data["requirement_verification"]
 must = reqs[reqs["Priority"] == "MustShip"]

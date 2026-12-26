@@ -117,6 +117,9 @@ $checks = @(
     @{ N="Extended price -- all history";  D="[Extended Price]";                     S="SELECT SUM(ExtendedPrice) FROM dbo.fn_POLineCost('$AsOf')";                        P=2 },
     @{ N="Landed cost -- all history";     D="[Landed Cost]";                        S="SELECT SUM(LandedCost) FROM dbo.fn_POLineCost('$AsOf')";                           P=2 },
     @{ N="Qty accepted -- all history";    D="[Qty Accepted]";                       S="SELECT SUM(ISNULL(QtyAccepted,0)) FROM dbo.fn_POLineCost('$AsOf')";                P=0 },
+    # Delivered orders only, decided here from the receipts themselves rather than
+    # from the IsReceived flag the measure filters on.
+    @{ N="Cost per accepted unit";         D="[Cost per Accepted Unit]";             S="SELECT SUM(c.LandedCost) / SUM(c.QtyAccepted) FROM dbo.fn_POLineCost('$AsOf') c WHERE EXISTS (SELECT 1 FROM dbo.Fact_GoodsReceipt g WHERE g.POLineKey = c.POLineKey AND g.ReceiptDateKey <= CONVERT(INT, FORMAT(CAST('$AsOf' AS DATE),'yyyyMMdd')))"; P=2 },
     @{ N="Rejected value -- all history";  D="[Rejected Value]";                     S="SELECT SUM(RejectedValue) FROM dbo.fn_POLineCost('$AsOf')";                        P=2 },
 
     @{ N="TTM spend";                      D="[Spend (TTM)]";                        S="SELECT TotalSpend  FROM dbo.fn_SpendKPI('$AsOf')";                                 P=2 },
@@ -220,8 +223,8 @@ if ($idxFail -eq 0) {
 # the order. POLine carries a BuyerKey, so a benchmark that kept the buyer filter
 # became the best vendor THAT buyer used: BUY-01, BUY-03 and BUY-05 read exactly
 # 100.00. The per-vendor check above runs with no buyer filter and cannot see
-# it. This SQL mirrors the measure under a buyer filter: the buyer's own clean
-# lines, each part priced at the Lumen-wide best (fn_VendorScorecard's PartBest).
+# it. This SQL mirrors the measure under a buyer filter: the buyer's own clean,
+# delivered lines, each part priced at the Lumen-wide best (fn_VendorScorecard's PartBest).
 $buyerIdx = @()
 $cn = New-Object System.Data.SqlClient.SqlConnection("Server=$SqlServerInst;Database=$SqlDb;Integrated Security=True;")
 $cn.Open()
@@ -230,7 +233,8 @@ try {
     $cmd.CommandText = @"
 WITH C AS (
     SELECT c.* FROM dbo.fn_POLineCost('$AsOf') c
-    WHERE NOT EXISTS (SELECT 1 FROM dbo.fn_DuplicatePOLines('$AsOf') d WHERE d.POLineKey = c.POLineKey)
+    WHERE c.IsReceived = 1
+      AND NOT EXISTS (SELECT 1 FROM dbo.fn_DuplicatePOLines('$AsOf') d WHERE d.POLineKey = c.POLineKey)
 ),
 PV AS (
     SELECT PartKey, VendorKey, CPA = SUM(LandedCost) / NULLIF(SUM(ISNULL(QtyAccepted, 0)), 0)

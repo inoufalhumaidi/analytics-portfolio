@@ -68,7 +68,7 @@ project-3-lumen-optics-spend/
 │   └── Lumen_Spend_Scorecard.xlsx    the operational control
 ├── powerbi/
 │   ├── Build_PowerBI_Model.ps1       scripts the model into a live Desktop session (AMO/TOM)
-│   ├── Validate_PowerBI_Model.ps1    queries the model in DAX and reconciles 34 figures against SQL
+│   ├── Validate_PowerBI_Model.ps1    queries the model in DAX and reconciles 35 figures against SQL
 │   ├── DAX_Measures.md               the semantic model and every measure,
 │   │                                 with the reasoning
 │   └── Lumen_Spend_Scorecard.pbix    the report: five pages on 10 tables, 10 relationships, 69 measures
@@ -188,10 +188,10 @@ engine it exposes. Sixty-nine measures clicked into a UI cannot be reviewed, dif
 scripted, they sit in source control beside the SQL that feeds them, and a reviewer can check that
 the leverage weights in DAX are the same weights the SQL uses.
 
-`powerbi/Validate_PowerBI_Model.ps1` then queries the model **in DAX** and reconciles 34 figures
+`powerbi/Validate_PowerBI_Model.ps1` then queries the model **in DAX** and reconciles 35 figures
 against the SQL that produces them — including the cost index for every vendor and every buyer,
 each buyer's queue pairs and this-quarter opportunity, and all 185 queue rows with their ranks.
-**34 of 34 reconcile.**
+**35 of 35 reconcile.**
 
 The report has five pages: Overview, Erosion Detail, Renegotiation Queue, Vendor Quality and Data
 Quality. The queue opens on this quarter's 43 pairs, and its slicer moves the table but not the four
@@ -245,7 +245,7 @@ powershell excel/Validate_Workbook.ps1                               # expect 14
 
 # Power BI: open Desktop on a blank report first, then
 powershell powerbi/Build_PowerBI_Model.ps1                           # click the credential prompt
-powershell powerbi/Validate_PowerBI_Model.ps1                        # expect 34/34
+powershell powerbi/Validate_PowerBI_Model.ps1                        # expect 35/35
 
 python streamlit/validate_app.py                                     # expect 162/162; reads only the extracts
 streamlit run streamlit/app.py

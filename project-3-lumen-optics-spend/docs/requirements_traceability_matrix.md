@@ -85,7 +85,7 @@ All **21** cases pass. Definitions in `sql/07_uat_test_cases.sql`.
 | UAT-09 | BR-12 | Nothing ≥ $100k parked as `ACCEPT` | PASS — max $30,142 |
 | UAT-10 | BR-10 | Capacity respected | PASS — 0 buyers over |
 | UAT-11 | BR-11 | Buyer assignment follows the spend | PASS — 0 mismatches |
-| UAT-12 | BR-07 | Cost index never below 100 | PASS — 0 |
+| UAT-12 | BR-07 | Cost index at least 100, and equal to a recomputation on delivered orders | PASS — 0 / 0 |
 | UAT-13 | BR-01 | Vendor rollup ties to line level | PASS — exact |
 | UAT-14 | BR-19 | Procedures raise on invalid input | PASS / PASS |
 | UAT-15 | BR-14, DQ-01 | Duplicate detector fires by behaviour | PASS — 26 / 26 |
